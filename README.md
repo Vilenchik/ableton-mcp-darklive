@@ -167,3 +167,5 @@ Live's API does not allow some things, so DarkLive cannot do them either:
 
 The AI cannot hear the music: it works from notes, parameters, meters and audio analysis, so the
 final judgement is yours. More: [docs/LIVE_API_NOTES.md](docs/LIVE_API_NOTES.md).
+
+Changes: [CHANGELOG.md](CHANGELOG.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) · Security: [SECURITY.md](SECURITY.md)

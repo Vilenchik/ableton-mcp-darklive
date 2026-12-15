@@ -340,3 +340,56 @@ def test_routing_tools_end_to_end(tcp_bridge, song, ext):
         assert error["type"] == "not_found"
     finally:
         client.close()
+
+
+class _Option:
+    def __init__(self, name):
+        self.display_name = name
+
+
+_PAD_CHANNELS = [_Option(n) for n in (
+    "Pre FX", "Post FX", "Post Mixer",
+    "808 Core Kit | Bass Drum | Pre FX", "808 Core Kit | Bass Drum | Post FX",
+    "808 Core Kit | Snare | Pre FX", "808 Core Kit | Snare | Post FX",
+    "808 Core Kit | Snare 2 | Post FX")]
+
+
+def _pick(wanted):
+    return routing_module.match_channel(_PAD_CHANNELS, wanted, "channel").display_name
+
+
+def test_pad_channel_shortcuts():
+    assert _pick("pad:Bass Drum") == "808 Core Kit | Bass Drum | Post FX"
+    assert _pick("pad:bass drum | pre fx") == "808 Core Kit | Bass Drum | Pre FX"
+    assert _pick("kick") == "808 Core Kit | Bass Drum | Post FX"
+    assert _pick("BD") == "808 Core Kit | Bass Drum | Post FX"
+    assert _pick("pad:Snare") == "808 Core Kit | Snare | Post FX"  # exact pad beats "Snare 2"
+    assert _pick("Post FX") == "Post FX"  # plain channels unchanged
+
+
+def test_pad_channel_errors():
+    with pytest.raises(BridgeError) as missing:
+        _pick("pad:Cowbell")
+    assert missing.value.type == "not_found"
+    assert "Bass Drum" in str(missing.value)
+    with pytest.raises(BridgeError) as empty:
+        _pick("pad:")
+    assert empty.value.type == "bad_args"
+    plain = [_Option("Pre FX"), _Option("Post FX")]
+    with pytest.raises(BridgeError) as no_rack:
+        routing_module.match_channel(plain, "kick", "channel")
+    assert "Drum Rack" in str(no_rack.value)
+    with pytest.raises(BridgeError):
+        routing_module.match_channel(plain, "Nope", "channel")
+
+
+def test_a_channel_really_named_kick_wins_over_the_shortcut():
+    options = [_Option("Kick"), _Option("Kit | Bass Drum | Post FX")]
+    assert routing_module.match_channel(options, "kick", "channel").display_name == "Kick"
+
+
+def test_pad_channel_ambiguous_across_racks():
+    options = [_Option("Kit A | Kick | Post FX"), _Option("Kit B | Kick | Post FX")]
+    with pytest.raises(BridgeError) as ambiguous:
+        routing_module.match_channel(options, "kick", "channel")
+    assert ambiguous.value.type == "bad_args"

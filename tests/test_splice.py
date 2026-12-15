@@ -470,14 +470,19 @@ def test_default_search_includes_downloads(live_app, song, tmp_path, monkeypatch
     assert str(home / "Downloads") in result.get("searched", [result["folder"]])
 
 
+def tool_schema(tool):
+    """A tool's JSON schema: `input_schema` in mcp 2.x, `inputSchema` in mcp 1.x."""
+    return getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", None)
+
+
 def test_watch_folder_schema_and_defaults(fake_app):
     _fake, app = fake_app
     tools = {t.name: t for t in asyncio.run(app.list_tools())}
-    schema = tools["live_splice_watch_folder"].input_schema
+    schema = tool_schema(tools["live_splice_watch_folder"])
     assert "ctx" not in schema.get("properties", {}), "the MCP context is injected"
     assert schema["properties"]["seconds"]["default"] <= 45
     assert splice_tools._POLL_SECONDS >= 3
     assert "Splice MCP" in tools["live_splice_watch_folder"].description
-    import_schema = tools["live_splice_import_downloaded"].input_schema["properties"]
+    import_schema = tool_schema(tools["live_splice_import_downloaded"])["properties"]
     types_of = {name: json.dumps(import_schema[name]) for name in ("slot", "time")}
     assert "string" in types_of["slot"] and "string" in types_of["time"]

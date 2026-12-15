@@ -131,6 +131,70 @@ def match_option(options, wanted, what):
                       % (what, wanted, ", ".join(repr(n) for n in names) or "none"))
 
 
+#: ``channel`` words that mean "the kick pad of a Drum Rack" when no channel has that name.
+KICK_ALIASES = ("kick", "bd", "bass drum")
+#: Pad names a kick pad goes by in Live's kits.
+_KICK_PADS = ("kick", "bass drum", "bd")
+
+
+def _pad_parts(option):
+    """``("<pad>", "<tap>")`` of a Drum Rack pad channel ("Kit | Bass Drum | Post FX"), else None."""
+    parts = [part.strip() for part in _name(option).split("|")]
+    if len(parts) < 3:
+        return None
+    return parts[-2].lower(), parts[-1].lower()
+
+
+def match_pad_channel(options, wanted, what):
+    """Shortcuts for a Drum Rack pad as a routing channel.
+
+    ``"pad:<pad name>"`` or ``"pad:<pad name> | <tap>"`` picks the channel
+    ``"<rack> | <pad> | <tap>"`` (tap defaults to "Post FX"); ``"kick"``/``"bd"``/
+    ``"bass drum"`` picks the kick pad. Returns None when ``wanted`` is no such
+    shortcut, so the caller falls back to :func:`match_option`.
+    """
+    if not isinstance(wanted, str):
+        return None
+    text = wanted.strip()
+    low = text.lower()
+    if low.startswith("pad:"):
+        pieces = [piece.strip().lower() for piece in text[4:].split("|")]
+        pads, tap = (pieces[0],), (pieces[1] if len(pieces) > 1 and pieces[1] else "post fx")
+        if not pads[0]:
+            raise BridgeError("bad_args", "%s %r: name the pad after 'pad:'" % (what, wanted))
+    elif low in KICK_ALIASES:
+        pads, tap = _KICK_PADS, "post fx"
+    else:
+        return None
+    entries = [(o, _pad_parts(o)) for o in options]
+    entries = [(o, parts) for o, parts in entries if parts and parts[1].startswith(tap)]
+    for test in (lambda pad: pad in pads, lambda pad: any(p in pad for p in pads)):
+        hits = [o for o, (pad, _tap) in entries if test(pad)]
+        if len(hits) == 1:
+            return hits[0]
+        if len(hits) > 1:
+            raise BridgeError("bad_args", "%s %r is ambiguous: %s"
+                              % (what, wanted, ", ".join(repr(_name(h)) for h in hits)))
+    pad_channels = [_name(o) for o in options if _pad_parts(o)]
+    raise BridgeError("not_found", "no Drum Rack pad channel matching %r (pad channels: %s)"
+                      % (wanted, ", ".join(repr(n) for n in pad_channels) or
+                         "none — is the source a Drum Rack track?"))
+
+
+def match_channel(options, wanted, what):
+    """:func:`match_option` plus the Drum Rack pad shortcuts of :func:`match_pad_channel`.
+
+    A channel really named "Kick" wins over the shortcut; ``"pad:..."`` is always the shortcut.
+    """
+    if isinstance(wanted, str) and not wanted.strip().lower().startswith("pad:"):
+        try:
+            return match_option(options, wanted, what)
+        except BridgeError:
+            if wanted.strip().lower() not in KICK_ALIASES:
+                raise
+    return match_pad_channel(options, wanted, what)
+
+
 def _assign(obj, prop, option, label):
     try:
         setattr(obj, prop, option)
@@ -379,7 +443,9 @@ def routing_route(ctx, source, destination, method="input", channel=None, monito
             "sidechain" — a side-chain capable device on destination (the
             Compressor) listens to source.
         channel: optional channel/tap, e.g. "Post FX", "Pre FX", "Post Mixer"
-            (input), "Track In" (output). Default = Live's default.
+            (input), "Track In" (output). Default = Live's default. A single Drum
+            Rack pad of the source: "pad:Bass Drum" (Post FX), "pad:Snare | Pre FX",
+            or "kick" for the kick pad.
         monitoring: optional "in"/"auto"/"off" for the destination (input
             method) — use "in" to hear the routed signal, "off" when you only
             want to record it.
@@ -429,8 +495,8 @@ def routing_route(ctx, source, destination, method="input", channel=None, monito
                              ", ".join(repr(_name(o)) for o in options)))
     _assign(target, "%s_routing_type" % prop_prefix, option, str(label))
     if channel is not None:
-        choice = match_option(_options(target, "available_%s_routing_channels" % prop_prefix),
-                              channel, "%s routing channel" % prop_prefix)
+        choice = match_channel(_options(target, "available_%s_routing_channels" % prop_prefix),
+                               channel, "%s routing channel" % prop_prefix)
         _assign(target, "%s_routing_channel" % prop_prefix, choice, str(label))
     if monitoring is not None:
         set_monitoring(dst, monitoring)

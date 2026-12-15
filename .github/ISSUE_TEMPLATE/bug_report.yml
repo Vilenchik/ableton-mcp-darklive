@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in DarkLive does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Never paste your token** (`config.json`, `~/.darklive/config.json`,
+        MCP client config). Security problems go to *Security → Report a vulnerability*, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you asked the AI (or which tool you called with which arguments), what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of live_status
+      description: Ask the AI to run `live_status` and paste the result (it shows both DarkLive versions).
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: live
+    attributes:
+      label: Ableton Live version and edition
+      placeholder: Live 12.4.6 Suite
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Other]
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      placeholder: Claude Desktop, Claude Code, Codex, Cursor …
+  - type: textarea
+    id: log
+    attributes:
+      label: DarkLive lines from Live's Log.txt
+      description: "[Where to find Log.txt](https://github.com/Vilenchik/ableton-mcp-darklive/blob/main/docs/TROUBLESHOOTING.md#where-is-logtxt)"
+      render: text

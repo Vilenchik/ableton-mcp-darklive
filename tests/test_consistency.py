@@ -682,7 +682,7 @@ def test_string_comes_before_integer_in_every_union():
 
     bad = []
     for tool in asyncio.run(_APP.list_tools()):
-        props = ((getattr(tool, "input_schema", None) or tool.parameters) or {}).get(
+        props = (getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", None) or {}).get(
             "properties", {})
         for name, schema in props.items():
             order = [t for t in branches(schema)]

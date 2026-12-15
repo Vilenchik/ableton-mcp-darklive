@@ -1080,5 +1080,5 @@ def test_numeric_strings_stay_strings_and_schema_lists_string_first(fake_app):
     assert fake.requests[0]["args"]["value"] == "60"
     tools = {t.name: t for t in asyncio.run(app.list_tools())}
     tool = tools["live_device_set_parameter"]
-    schema = (getattr(tool, "input_schema", None) or tool.parameters)["properties"]["value"]
+    schema = (getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", None))["properties"]["value"]
     assert schema["anyOf"][0]["type"] == "string"

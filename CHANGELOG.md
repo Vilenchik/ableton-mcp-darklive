@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to DarkLive. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versions follow [Semantic Versioning](https://semver.org/). The MCP server (`darklive-mcp`) and the
+Remote Script share one version number.
+
+## [Unreleased]
+
+### Added
+
+- `live_status` returns `version_warning` when the MCP server and the Remote Script report
+  different versions (one side was not updated after an upgrade).
+- Side-chain from one Drum Rack pad by name: `channel="pad:Bass Drum"` (Post FX),
+  `"pad:Snare | Pre FX"`, or `"kick"` for the kick pad — in `live_routing_route` and in
+  `live_chain_apply` (`sidechain_channel`). A channel really named "Kick" still wins.
+
+### CI
+
+- Python 3.10 with `mcp` 1.x (the `FastMCP` code path) is tested next to Windows / Python 3.11 and
+  Linux / Python 3.13 with `mcp` 2.x.
+- macOS job: runs automatically once the repository is public, or by hand (`workflow_dispatch`).
+
+### Project
+
+- `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, issue templates, Dependabot for GitHub Actions.
+
+## [0.1.0] — 2026-12-15
+
+First release.
+
+- MCP server with 186 tools over 204 Remote Script commands in 24 namespaces: transport, tracks,
+  mixer, clips and notes (drum patterns, chords, arpeggios), devices with values in Live's units
+  ("-6 dB", "800 Hz"), racks and Drum Racks, browser, scenes, arrangement, locators, routing and
+  side-chain, recording and resampling, clip envelopes and real-time Arrangement automation,
+  raw Live Object Model access, batches.
+- Plug-ins without manual *Configure*: `live_plugin_expose` with shipped parameter maps for
+  Serum 2, FabFilter Pro-Q 4, iZotope Ozone 12, Neutron 5 (and their 31 module plug-ins), Trash,
+  Glitch 2, RC-20 Retro Color v2, ShaperBox 3; Valhalla plug-ins set by display text.
+- `live_chain_apply`: a whole device chain from one JSON recipe, with `dry_run`.
+- Composition helpers: Euclidean rhythms, phase/additive processes, neo-Riemannian harmony,
+  theory checks, motifs, `.mid` import/export.
+- Audio analysis of bounces: LUFS, true peak, spectrum, stereo, comparison with a reference
+  (optional `audio` extra).
+- Safety: one undo step per change, destructive tools preview until `confirm=true`, token auth,
+  `allow_eval` off by default, `read_only` mode, LAN mode refuses to start without a token.
+- Installers for Windows and macOS (Claude Desktop and Claude Code set up automatically).
+
+[Unreleased]: https://github.com/Vilenchik/ableton-mcp-darklive/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Vilenchik/ableton-mcp-darklive/releases/tag/v0.1.0

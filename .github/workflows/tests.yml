@@ -13,20 +13,57 @@ concurrency:
 
 jobs:
   pytest:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }} / mcp ${{ matrix.mcp }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, python: "3.11" }
-          - { os: ubuntu-latest, python: "3.13" }
+          # Live 12 runs its Remote Scripts on Python 3.11
+          - { os: windows-latest, python: "3.11", mcp: "latest" }
+          - { os: ubuntu-latest, python: "3.13", mcp: "latest" }
+          # the oldest supported setup: Python 3.10 and the mcp 1.x FastMCP code path
+          - { os: ubuntu-latest, python: "3.10", mcp: "1.x" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Set up the environment
+        shell: bash
         run: |
           uv venv -p ${{ matrix.python }} .venv
-          uv pip install -p .venv -e "./mcp_server[dev,audio]"
+          if [ "${{ matrix.mcp }}" = "1.x" ]; then MCP='mcp<2'; else MCP='mcp'; fi
+          uv pip install -p .venv -e "./mcp_server[dev,audio]" "$MCP"
+      - name: Show the mcp version
+        shell: bash
+        run: uv pip list -p .venv | grep -E '^mcp '
+      - name: Run the tests (simulated Live, no Ableton needed)
+        shell: bash
+        run: |
+          if [ -x .venv/Scripts/python ]; then PY=.venv/Scripts/python; else PY=.venv/bin/python; fi
+          $PY -m pytest -q tests
+
+  # macOS minutes cost 10x on a private repository, so this job runs only once the repo is public
+  # (free there). Run it by hand with workflow_dispatch to check macOS before that.
+  pytest-macos:
+    name: macos-latest / Python ${{ matrix.python }} / mcp ${{ matrix.mcp }}
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, python: "3.12", mcp: "latest" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Set up the environment
+        shell: bash
+        run: |
+          uv venv -p ${{ matrix.python }} .venv
+          if [ "${{ matrix.mcp }}" = "1.x" ]; then MCP='mcp<2'; else MCP='mcp'; fi
+          uv pip install -p .venv -e "./mcp_server[dev,audio]" "$MCP"
+      - name: Show the mcp version
+        shell: bash
+        run: uv pip list -p .venv | grep -E '^mcp '
       - name: Run the tests (simulated Live, no Ableton needed)
         shell: bash
         run: |

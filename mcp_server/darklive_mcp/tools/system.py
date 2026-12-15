@@ -118,6 +118,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
             - `mcp_host.version` is this MCP server's version and `bridge_version` the Remote
               Script's (two separate numbers). When Claude and Live run on two machines, both
               machines should report the same pair (same DarkLive checkout/bundle on both).
+              When the two differ, `version_warning` says so: tell the user to re-run the
+              installer and restart Live and the AI app.
             - `hidden_tool_modules` appears when the server runs with a reduced toolset
               (`--toolsets` / `DARKLIVE_TOOLSETS`): those modules have no tools in this session,
               but their bridge commands still run through `live_command_call`.
@@ -172,6 +174,13 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
         for key in ("name", "version", "python", "platform"):
             if key in hello:
                 info[f"bridge_{key}" if key in ("name", "version") else key] = hello[key]
+        bridge_version = info.get("bridge_version")
+        if bridge_version and str(bridge_version) != __version__:
+            info["version_warning"] = (
+                f"Version mismatch: MCP server {__version__}, Remote Script {bridge_version}. "
+                "One side was not updated: re-run the installer, then restart Ableton Live "
+                "(Remote Script) and the AI app (MCP server)."
+            )
         settings = load_config()
         info["settings_from"] = settings.get("source", {})
         if include_server:

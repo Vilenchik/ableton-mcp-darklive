@@ -131,7 +131,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                 "sidechain" — the side-chain of a Compressor on the destination listens to the
                 source (ducking/pumping).
             channel: Optional tap/channel: "Post FX", "Pre FX", "Post Mixer" (input/sidechain)
-                or "Track In" (output). Default = Live's default.
+                or "Track In" (output). Default = Live's default. One Drum Rack pad of the
+                source: "pad:Bass Drum" (Post FX), "pad:Snare | Pre FX", or "kick".
             monitoring: Destination monitoring for method "input": "in" to hear the routed
                 signal, "off" to only record it, "auto" = hear it while armed.
             device: Side-chain only — which device on the destination (index or name);

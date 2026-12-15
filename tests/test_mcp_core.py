@@ -949,7 +949,8 @@ def test_cross_module_synonyms_are_suggested() -> None:
         if name not in names:
             continue
         schema_props = {t.name: t for t in asyncio.run(app.list_tools())}[name]
-        props = (getattr(schema_props, "input_schema", None) or {}).get("properties", {})
+        props = (getattr(schema_props, "input_schema", None)
+                 or getattr(schema_props, "inputSchema", None) or {}).get("properties", {})
         bad = next(iter(k for k in args if k not in props), None)
         if bad is None or expected not in props:
             continue  # the tool module was aligned meanwhile: nothing to reject
@@ -1165,6 +1166,20 @@ def test_live_status_reports_the_mcp_version(app_online: Any) -> None:
 
     _text, data = call_tool(app_online, "live_status")
     assert data["mcp_host"]["version"] == __version__
+    assert data["bridge_version"] == __version__
+    assert "version_warning" not in data
+
+
+def test_live_status_warns_when_the_remote_script_is_another_version(
+    app_online: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import fake_bridge
+
+    monkeypatch.setitem(fake_bridge.HELLO, "version", "0.0.9")
+    _text, data = call_tool(app_online, "live_status", {"refresh": True})
+    assert data["bridge_version"] == "0.0.9"
+    assert "0.0.9" in data["version_warning"]
+    assert "installer" in data["version_warning"]
 
 
 def test_batch_and_dialog_tools(app_online: Any, fake: FakeBridge) -> None:

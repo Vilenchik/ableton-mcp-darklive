@@ -233,7 +233,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
             - "params": {parameter: value} — values as in live_device_set_parameters:
               display text "-6 dB", "800 Hz", "30 %", "25L", item names "Low Pass", numbers;
             - "normalized": true = numbers are 0..1 (Valhalla plug-ins);
-            - "sidechain": source track (Compressor only) + "sidechain_channel" ("Post FX"...);
+            - "sidechain": source track (Compressor only) + "sidechain_channel" ("Post FX", a drum pad
+              "pad:Bass Drum", or "kick");
             - "name": rename the device; "active": false = load it switched off;
             - "plugin_format": "vst3"/"vst2"/"au"; "optional": true = a failure is a note,
               not a problem; "note": free text (ignored).
