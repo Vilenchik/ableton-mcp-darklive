@@ -37,14 +37,13 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
 ## Highlights
 
-- **All of Live its API allows.** 186 tools over 204 commands: transport, tracks, clips, notes, devices, racks, browser, arrangement, scenes, locators, routing, recording — plus raw access to the Live Object Model.
-- **Thinks like a producer.** Drum patterns by pad name, chords from symbols or Roman numerals with voice leading, arps and basslines from a progression, swing and humanize, values in dB, Hz and ms.
-- **Big plug-ins, every knob.** Serum 2, FabFilter Pro-Q 4, iZotope Ozone & Neutron, RC-20, ShaperBox, Valhalla — without clicking *Configure* for each parameter. [Tested plug-ins →](docs/PLUGINS.md)
-- **Ears, of a kind.** Music-theory check (key, chords, clashes) and audio analysis of a bounce: LUFS, true peak, spectrum, stereo width, tempo and key — optionally against your reference track.
-- **Real arrangement automation.** Filter sweeps, tempo ramps and send throws recorded into Arrangement lanes in real time, plus envelopes and LFO shapes in Session clips.
-- **Safe to try.** Every change is one undo step. Delete tools only preview until you confirm. Token-protected connection, read-only mode, Python-in-Live off by default.
-- **Two computers.** Claude on your laptop, Live on the studio PC — Mac and Windows mixed, with LAN discovery and file upload.
-- **Splice in the same chat.** Search and download with Splice's official MCP server, then DarkLive imports, warps and places the sounds.
+- **186 tools** — tracks, clips, notes, devices, browser, arrangement, routing, recording, plus raw Live Object Model access.
+- **Musical input** — drums by pad name, chords from symbols or Roman numerals, values in dB, Hz, ms.
+- **Plug-ins without Configure** — Serum 2, Pro-Q 4, Ozone, Neutron, RC-20, ShaperBox, Valhalla ([list](docs/PLUGINS.md)).
+- **Analysis** — theory check for MIDI; LUFS, spectrum and stereo of a bounce, against a reference.
+- **Arrangement automation** — recorded into Arrangement lanes in real time.
+- **Safe** — one undo step per change, delete needs confirmation, token-protected.
+- **Two computers and Splice** — Live and the AI app on different machines; samples via Splice's MCP.
 
 ## Quick start
 
