@@ -55,7 +55,7 @@ from . import server as server_module
 from .registry import BridgeError
 
 #: DarkLive version (also reported by ``system.hello`` and the beacon).
-VERSION = "1.0.0"
+VERSION = "0.1.0"
 
 #: Most commands executed in one drain before yielding back to Live's UI.
 MAX_DRAIN_JOBS = 32

@@ -17,8 +17,8 @@ starts empty (Serum 2: 0 of 2623). Live's API cannot add to it. DarkLive writes 
 `User Library/DarkLive/Racks/` and loads it through Live's browser. Live resolves the names
 itself.
 
-1. A **map** (parameter name → ParameterId) tells DarkLive which ids to write. Maps for Serum 2,
-   Serum 2 FX, RC-20 and ShaperBox 3 ship with DarkLive. For other VST3 plug-ins
+1. A **map** (parameter name → ParameterId) tells DarkLive which ids to write. Maps for every plug-in
+   in the tables below ship with DarkLive. For other VST3 plug-ins
    `live_plugin_param_map(plugin=...)` builds one by probing (about 10–30 s, once) and caches it in
    `User Library/DarkLive/Maps/`.
 2. `live_plugin_expose(plugin=..., parameters=[names or groups])` loads the plug-in inside an
@@ -72,7 +72,9 @@ band edges flicker: 0.4997583 reads as «6000» or «5990 Hz»). Verified: «600
 
 `live_plugin_expose` loads the plug-in inside a DarkLive rack (`User Library/DarkLive/Racks/`),
 up to 128 parameters at a time. Maps are cached in `User Library/DarkLive/Maps/*_vst3.json`; the
-Serum 2, RC-20 and ShaperBox 3 maps ship with the Remote Script (`remote_script/DarkLive/plugin_maps/`).
+maps for every plug-in in the tables ship with the Remote Script (`remote_script/DarkLive/plugin_maps/`),
+built on the versions listed in each file. If a newer plug-in version renames parameters, rebuild
+its map with `live_plugin_param_map(plugin=..., refresh=true)` (not for RC-20 and ShaperBox 3).
 After expose the plug-in starts from its default state: expose first, then dial in the sound.
 
 Parameter names (full lists: `live_plugin_param_map(plugin=..., filter=...)`):
@@ -125,7 +127,7 @@ To map another plug-in like this: save the configured rack, then run
 
 ## Single iZotope modules
 
-All 31 single-module plug-ins map completely by probing; then use `live_plugin_expose`.
+All 31 single-module plug-ins map completely; their maps ship with DarkLive, so use `live_plugin_expose` directly.
 
 | Module | Params | Module | Params |
 |---|---|---|---|

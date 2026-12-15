@@ -189,8 +189,8 @@ Generate or develop material instead of writing every note by hand (most write i
   per rack. Serum 2 has curated groups (`["sound_design"]`, "osc a", "filter", "env", "lfo",
   "fx", "macros"); wire macros with `macros={"1": "Filter 1 Freq"}`; start from a sound with
   `live_plugin_preset_files` -> `preset_file=`. Expose **first**, then design: re-exposing
-  restarts the sound. Other VST3s: `live_plugin_param_map(plugin=...)` once (not for RC-20 and
-  ShaperBox: their maps ship). Audio Units expose nothing this way - prefer VST3; for AU/VST2
+  restarts the sound. Maps for all these plug-ins ship; any other VST3:
+  `live_plugin_param_map(plugin=...)` once. Audio Units expose nothing this way - prefer VST3; for AU/VST2
   ask the user to use the device's **Configure** button (`live_plugin_configure` waits).
 - Value formats differ per plug-in: Valhalla, Neoverb and RC-20 take display text ("6000 Hz",
   "30%"); iZotope often shows bare numbers - send `"-3"`, not `"-3 dB"`; ShaperBox takes only

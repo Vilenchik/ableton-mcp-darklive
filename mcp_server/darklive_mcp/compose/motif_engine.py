@@ -7,7 +7,6 @@ for salience and fatigue risk, and provides transformation operations
 (inversion, augmentation, register shift, fragmentation).
 
 Zero external dependencies beyond stdlib.
-Design: spec at docs/COMPOSITION_ENGINE_V1.md, sections 7.5, 10.4, 11.3.
 """
 
 from __future__ import annotations
@@ -205,10 +204,7 @@ def detect_motifs(
 
         # Get representative pitches + inter-onset intervals from first occurrence.
         # Rhythm is the list of start_time deltas between successive notes in
-        # the pattern window; until v1.10.9 this field was left empty with a
-        # "TODO: Phase 3" marker, which is what forced Hook Hunter's rhythm
-        # side to fall back to drum-track-name regex. Populating it here lets
-        # downstream code actually reason about rhythmic distinctiveness.
+        # the pattern window, so callers can judge rhythmic distinctiveness.
         first_occ = occurrences[0] if occurrences else {}
         first_track = first_occ.get("track", 0)
         first_pos = first_occ.get("start_position", 0)

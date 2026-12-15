@@ -102,7 +102,7 @@ While `beacon` is on, the Remote Script sends this every 2 seconds to `255.255.2
 
 ```json
 {"darklive": 1, "name": "Studio-PC", "host": "192.168.1.20", "port": 9879,
- "live": "12.4.5", "version": "1.0.0", "needs_token": true}
+ "live": "12.4.5", "version": "0.1.0", "needs_token": true}
 ```
 
 `live_discover(seconds=3)` listens on `0.0.0.0:9889` and lists what it hears:

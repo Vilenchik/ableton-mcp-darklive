@@ -29,7 +29,7 @@ Live writes the Remote Script's messages into its log (one folder per Live versi
 DarkLive lines look like:
 
 ```
-RemoteScriptMessage: DarkLive: [info] DarkLive v1.0.0 ready on 127.0.0.1:9879 (Live 12.4.6, 204 commands, token required)
+RemoteScriptMessage: DarkLive: [info] DarkLive v0.1.0 ready on 127.0.0.1:9879 (Live 12.4.6, 204 commands, token required)
 ```
 
 Search for `DarkLive` and for `Traceback`. Tail it while you work:
