@@ -11,9 +11,6 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Ableton Live 12](https://img.shields.io/badge/Ableton%20Live-12-orange)](https://www.ableton.com/live/)
 
-[**Quick start**](#quick-start) ·
-[**Tool reference**](docs/TOOLS.md)
-
 </div>
 
 ---
