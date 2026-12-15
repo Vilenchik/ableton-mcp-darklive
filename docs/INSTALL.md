@@ -15,7 +15,7 @@ the installer sets up both; for two computers see [LAN pairing](#two-computers-l
 
 | | Needed for | Notes |
 |---|---|---|
-| Ableton Live 12 (Suite, Standard, Intro, Lite) | the Live machine | Built against 12.4.5. `live_device_insert` needs 12.3+. |
+| Ableton Live 12 (Suite, Standard, Intro, Lite) | the Live machine | Verified on 12.4.5 and 12.4.6. `live_device_insert` needs 12.3+. |
 | Python 3.10+ | the MCP server | The installer runs on 3.9+ and searches PATH, the `py` launcher and the usual install folders for a 3.10+ interpreter. `--uv` lets uv download one. |
 | Claude Desktop and/or Claude Code | the Claude machine | Claude Code's `claude` CLI must be on PATH for automatic registration (otherwise the installer prints the command). |
 | Node.js (`npx`) | optional | Only for Splice inside Claude Desktop's JSON config (the alternative is a custom connector, no Node needed). |
@@ -84,7 +84,7 @@ the effective values and which ones were "kept from the previous install".
 3. **Writes the Remote Script config** `Remote Scripts/DarkLive/config.json`:
 
    ```json
-   { "host": "127.0.0.1", "port": 9879, "token": "<32 hex chars>", "allow_eval": true,
+   { "host": "127.0.0.1", "port": 9879, "token": "<32 hex chars>", "allow_eval": false,
      "beacon": false, "beacon_port": 9889, "name": "<this computer>" }
    ```
 
@@ -124,7 +124,7 @@ the effective values and which ones were "kept from the previous install".
 | `--port N` | TCP port, used on both sides (default: keep the installed one, else 9879). |
 | `--token T` / `--new-token` | Use this token / rotate to a new random one (default: keep the installed one). |
 | `--name NAME` | Machine name shown by `live_discover` (default: host name). |
-| `--allow-eval` / `--no-allow-eval` | Allow `live_eval_python` (always token-protected). Default: keep the installed setting (first install: on). |
+| `--allow-eval` / `--no-allow-eval` | Allow `live_eval_python` (always token-protected). Default: keep the installed setting (first install: off). |
 | `--beacon` / `--no-beacon` | UDP discovery beacon (default: follows `--network`/`--no-network`, else keeps the installed setting). |
 | `--remote-scripts-dir DIR` | Live's `Remote Scripts` folder, if auto-detection picks the wrong one. |
 | `--no-remote-script` | Skip the Live side (a computer without Live). |

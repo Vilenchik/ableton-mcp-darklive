@@ -5,11 +5,11 @@ Ableton Live 12: transport, tracks, clips, MIDI notes, audio clips, devices, thi
 parameters, the browser (instruments/effects/plugins/samples/packs/user library/Splice folder),
 automation, arrangement, scenes, mixer, routing, recording and view/navigation.
 
-Targets: **Ableton Live 12.4.5 Suite** (must also work on Standard/Intro), **Windows and macOS**,
-Live on the same machine as Claude *or* on another machine on the LAN (the user alternates
-between a Windows PC and a Mac).
+Targets: **Ableton Live 12** (verified on 12.4.5 and 12.4.6 Suite; Standard and Intro work too),
+**Windows and macOS**, Live on the same machine as the AI app *or* on another machine on the LAN.
 
-This document is the contract every builder agent follows. Read `docs/PROTOCOL.md` too.
+This document describes how the code is organised and the rules it follows. The wire format is in
+`docs/PROTOCOL.md`.
 
 ---
 
@@ -67,7 +67,7 @@ AbletonPluginClaude/
 │   ├── plugin_maps/*.json             # shipped name -> VST3 ParameterId maps (Serum 2, Serum 2 FX)
 │   └── handlers/                      # ONE FILE PER MODULE, auto-discovered
 │       ├── __init__.py                # empty (registry uses pkgutil to import every module here)
-│       ├── system.py   lom.py   eval.py                     # core (Fundament phase)
+│       ├── system.py   lom.py   eval.py                     # core
 │       ├── transport.py scenes.py view.py                   # module A
 │       ├── tracks.py  mixer.py  routing.py  record.py       # module B
 │       ├── clips.py   notes.py  arrangement.py              # module C
@@ -97,8 +97,7 @@ AbletonPluginClaude/
 │           └── automation.py cues.py                        # module F
 ├── installers/  install.py  install.sh  install.ps1  uninstall.py  bundle.py  gen_tools_doc.py (→ docs/TOOLS.md)
 ├── docs/        ARCHITECTURE.md PROTOCOL.md TOOLS.md (generated) INSTALL.md NETWORK.md TROUBLESHOOTING.md
-│                LIVE_API_NOTES.md LIVE_API_VERIFIED.md LIVE_API_DUMP_12.4.5.{md,json} PLUGIN_RACKS.md
-│                LIVE_TEST_REPORT.md live_test/*.md
+│                LIVE_API_NOTES.md PLUGINS.md
 ├── tests/
 │   ├── live_stub/                     # fake `Live` package: Live.Application, Live.Song, Live.Track, Live.Clip, Live.Device, Live.Browser, Live.Base ...
 │   ├── conftest.py                    # puts tests/live_stub and remote_script on sys.path; fixtures: song, bridge, mcp_app
@@ -111,14 +110,14 @@ AbletonPluginClaude/
 │   ├── integration_check.py           # run against real Live; prints PASS/FAIL per capability
 │   └── (dev tools) tests/live_dev.py, tests/live_query.py, tests/dump_live_api.py — dev loop against Live
 ├── .claude/skills/darklive/SKILL.md # how Claude should use the tools (workflow tips)
-├── CLAUDE.md  README.md  README_RU.md
+├── CLAUDE.md  README.md  LICENSE
 ```
 
-**Ownership rule for parallel builders:** a builder only creates/edits the files assigned to it.
-Shared files (`registry.py`, `dispatcher.py`, `lom.py`, `serialize.py`, `server.py`, `client.py`,
-`tests/live_stub/*`, `conftest.py`) are owned by the Fundament agents. If a module needs extra
-stub behaviour it adds `tests/live_stub_ext/<module>.py` (a function `install(stub)` that patches
-the stub) and loads it from its own test file — it never edits the shared stub.
+**Shared files** (`registry.py`, `dispatcher.py`, `lom.py`, `serialize.py`, `server.py`,
+`client.py`, `tests/live_stub/*`, `conftest.py`) are the core; change them with care. If a
+module needs extra stub behaviour it adds `tests/live_stub_ext/<module>.py` (a function
+`install(stub)` that patches the stub) and loads it from its own test file instead of editing the
+shared stub.
 
 ---
 
@@ -130,7 +129,7 @@ the stub) and loads it from its own test file — it never edits the shared stub
 - The main thread drains the queue from `DarkLive.update_display()` (Live calls it ~every
   100 ms), which first calls the base `ControlSurface.update_display()`. The socket thread does
   **not** call `schedule_message` (verified: it is not thread-safe and its callbacks run from
-  `update_display` anyway — see §10 and `docs/LIVE_API_VERIFIED.md` §1). `dispatch()` on the main
+  `update_display` anyway — see §10). `dispatch()` on the main
   thread itself executes inline. Draining is idempotent and bounded (max N commands or ~40 ms per
   drain to keep the UI responsive; a long command still runs to completion).
 - Inside Live the socket threads only get the GIL while the main thread runs Python, so while
@@ -310,8 +309,8 @@ After copying, the user enables **Preferences → Link, Tempo & MIDI → Control
   `live_transport_play`, `live_clip_add_notes`, `live_device_set_parameter`, `live_scene_fire`,
   `live_cue_add`, `live_browser_load`, `live_lom_get`. Exceptions: `live_tracks_*` (named in the
   original spec) and the system entry points `live_status`, `live_connect`, `live_discover`,
-  `live_commands`, `live_log`. `installers/gen_tools_doc.py --check` enforces the rule. The
-  build has 168 tools (200 bridge commands) — rich tools with optional args instead of dozens of tiny ones. Every tool
+  `live_commands`, `live_log`. `installers/gen_tools_doc.py --check` enforces the rule. There are
+  186 tools (204 bridge commands) — rich tools with optional args instead of dozens of tiny ones. Every tool
   has a precise docstring (what, args, returns, gotchas) — Claude reads these. `docs/TOOLS.md`
   is generated from the code; every bridge command maps to a tool or to a documented composite.
 - Tools return compact text/JSON: `create_app` hands each tool module a registrar whose `tool()`
@@ -342,14 +341,13 @@ After copying, the user enables **Preferences → Link, Tempo & MIDI → Control
   exposed through Live's Python browser; a Splice folder added to Places is found by
   `live_browser_search`/`live_browser_browse(path="splice/...")`.
 
-## 10. Live API notes (verified — `docs/LIVE_API_VERIFIED.md` is the full reference)
+## 10. Live API notes (verified)
 
 Checked on 2026-09-10 against a runtime capture of Live 12.4's `Live` module, the Cycling '74
 LOM docs, Ableton's decompiled 12.4 factory scripts and working Live 12 socket scripts. The
 test stub (`tests/live_stub`) mirrors that reference exactly. Always feature-detect 12.x
-additions with `compat.has(obj, name)`. A real introspection dump of Live 12.4.5 Suite
-(`docs/LIVE_API_DUMP_12.4.5.md`) is the final authority; its corrections are collected in
-`docs/LIVE_API_VERIFIED.md` §19.
+additions with `compat.has(obj, name)`. When in doubt, a dump of the real API is the final
+authority: `tests/dump_live_api.py` writes one from a running Live.
 
 - **Runtime**: Live 12 embeds Python 3.11. Base class `_Framework.ControlSurface.ControlSurface`
   (also `ableton.v2.control_surface.ControlSurface`); `create_instance(c_instance)`;
@@ -486,7 +484,7 @@ additions with `compat.has(obj, name)`. A real introspection dump of Live 12.4.5
   (**every** plug-in parameter, never "Device On"; the list changes with the plug-in's mode)
   while `parameters` holds only "Device On" + the "Configure" list — empty for big plug-ins
   (Serum 2 VST3/AU: 0 of ~2600) until the user configures it or a generated rack preset exposes
-  them (`docs/PLUGIN_RACKS.md`: any VST3 parameter by ParameterId, max 128 per rack — more
+  them (`docs/PLUGINS.md`: any VST3 parameter by ParameterId, max 128 per rack — more
   `PluginParameterSettings`, or a macro index with an empty `MidiControllerRange` slot, crash
   Live; rack names come from the file name, `UserName` is ignored; rewriting an indexed preset
   file reloads at once; hot-swapping keeps the plug-in instance); `save_preset_to_compare_ab_slot()`
@@ -523,19 +521,18 @@ additions with `compat.has(obj, name)`. A real introspection dump of Live 12.4.5
   `fire(force_legato=False,
   can_select_scene_on_launch=True)`, `fire_as_selected(force_legato=False)`.
 - Not available through the LOM (document, don't fake): saving the set, audio export/render
-  (real-time resampling instead: `record.resample`), freeze/flatten, grouping tracks, drawing
+  (real-time resampling instead: `record.resample`), freeze/flatten, creating groups, drawing
   arrangement track automation (recorded instead: `automation.record`), plugin GUI knobs not in
   Configure (generated rack presets instead: `plugin_racks.expose`), menu commands,
   preferences, dialog button labels. `docs/LIVE_API_NOTES.md` §12 lists every limit with its
-  workaround. These are candidates for the Ableton Extensions SDK
-  layer (Suite, phase 2).
+  workaround.
 
 ## 11. Testing
 
 - `tests/live_stub/Live/…` fakes the modules above with plain Python classes that behave like the
   real ones (collections as read-only `Vector`s, properties as attributes,
   `MidiNoteSpecification`, `DeviceParameter` with min/max/quantized) and the real-Live behaviour
-  measured on 2026-09-10 (`docs/LIVE_API_VERIFIED.md` §19.1); Live's next-tick deferral is
+  measured on 2026-09-10; Live's next-tick deferral is
   switched on per test by `tests/live_stub_ext/transport_live.py`. `conftest.py` installs it on `sys.path` before importing the Remote
   Script, and provides a `song` fixture with 3 tracks, devices with parameters, clips with notes,
   scenes, returns and a browser tree.

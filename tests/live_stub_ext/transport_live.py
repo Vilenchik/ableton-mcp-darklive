@@ -1,6 +1,6 @@
 """Stub extension for the T1-global tests (transport, scenes, view, cues, record): Live's
 *next-tick* deferral, measured on the real Live 12.4.5 Suite on 2026-09-10
-(``docs/live_test/T1-global.md``).
+(real-Live tests, 2026-09).
 
 Everything else T1 measured is now the shared stub's own behaviour
 (``tests/live_stub/Live/_model.py``): song-length limits, ``loop_length`` >= 1, groove

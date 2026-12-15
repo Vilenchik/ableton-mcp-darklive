@@ -3,7 +3,7 @@
 This directory is a stand-in for everything Ableton Live injects into a remote
 script, so the whole `remote_script/DarkLive` package can be unit tested
 outside Live. **It mirrors the real Live 12.4 Python API as recorded in
-`docs/LIVE_API_VERIFIED.md`** — names, signatures, enum values, value ranges,
+the verified Live 12.4 API reference** — names, signatures, enum values, value ranges,
 read-only-ness and "only available for X" errors. If the stub and that document
 disagree, the document wins: fix the stub.
 
@@ -34,7 +34,7 @@ your module needs:
 2. **Patch it from your own module** — add `tests/live_stub_ext/<module>.py`
    with a function `install(stub)` and call it from your own test file
    (`docs/ARCHITECTURE.md` §2). Only patch in things that exist in real Live
-   (check `docs/LIVE_API_VERIFIED.md`); never invent API.
+   (check the verified Live 12.4 API reference); never invent API.
 
 If you genuinely need a change inside the shared stub, write it in your agent
 report instead of editing it — the integrator applies it once.
@@ -54,7 +54,7 @@ report instead of editing it — the integrator applies it once.
 | `MidiNoteSpecification(pitch, start_time, duration, …)` is write-only | it has no readable attributes |
 | Scheduling mirrors `_Framework`: `schedule_message` callbacks run from the **base** `ControlSurface.update_display()` | override `update_display` → call the base |
 | Collections are read-only `Live.Base.Vector`s (not list/tuple — like Live 12.4.5): `len`, index, slice, iterate, `in`; no `index()`, no `+`, identity equality | `list(song.tracks)`, `compat.is_sequence(x)` |
-| Real-Live behaviour measured on 2026-09-10 (`docs/LIVE_API_VERIFIED.md` §19.1) | song-length limits, creation-order cues at the snapped insert marker, scene creation copying the neighbour's tempo, API arming ignoring Exclusive Arm, unlooped clip braces, same-pitch note merging, `duplicate_clip_slot` overwriting, breakpoint envelopes, return names "A-…", fader displays, real `insert_device` names/errors, drum-chain ranges, hot-swap filtering |
+| Real-Live behaviour measured on 2026-09-10 (the verified Live 12.4 API reference §19.1) | song-length limits, creation-order cues at the snapped insert marker, scene creation copying the neighbour's tempo, API arming ignoring Exclusive Arm, unlooped clip braces, same-pitch note merging, `duplicate_clip_slot` overwriting, breakpoint envelopes, return names "A-…", fader displays, real `insert_device` names/errors, drum-chain ranges, hot-swap filtering |
 
 Live's *next-tick* deferral (transport, playhead, loop/punch flags, recordings) is not in the
 base stub: `tests/live_stub_ext/transport_live.py` switches it on per test (`tick()` applies
@@ -79,7 +79,7 @@ Stub-only extras (never use them from `remote_script/` code): `Track._kind`,
 | Scene | `Scene` (name, color, `is_triggered`, `is_empty`, tempo/time signature returning -1 when disabled, `clip_slots`, `fire(force_legato, can_select_scene_on_launch)`, `fire_as_selected`) |
 | Browser | `Browser` with the 12 folder roots plus list roots `colors`/`user_folders`/`legacy_libraries`, `load_item`, `preview_item`, `stop_preview`, writable `hotswap_target`/`filter_type`, `relation_to_hotswap_target` (→ `Relation`); `BrowserItem` (no `canonical_parent`, lazy `children`, `iter_children` **property**) |
 | Base | `Live.Base.Timer(callback, interval, repeat=False, start=False)`, `Live.Base.LimitationError` |
-| Enums | every enum listed in `docs/LIVE_API_VERIFIED.md` §2 |
+| Enums | every enum listed in the verified Live 12.4 API reference §2 |
 
 Behaviour mimics Live where it matters: `create_midi_track(index)` inserts at
 that index (`None` = after the selected track), `create_scene()`/`delete_scene()`

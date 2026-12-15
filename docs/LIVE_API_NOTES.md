@@ -1,9 +1,7 @@
 # Live API notes — what the Live Object Model can and cannot do
 
-A practical companion to [ARCHITECTURE.md §10](ARCHITECTURE.md). For exact signatures see
-[LIVE_API_VERIFIED.md](LIVE_API_VERIFIED.md) (sourced reference) and
-[LIVE_API_DUMP_12.4.5.md](LIVE_API_DUMP_12.4.5.md) (introspection of a real Live 12.4.5 Suite —
-the final authority when the two disagree). Everything below is reachable through the curated
+A practical companion to [ARCHITECTURE.md §10](ARCHITECTURE.md). Exact signatures: dump the API
+of your own Live with `tests/dump_live_api.py`. Everything below is reachable through the curated
 tools; anything else in the LOM through `live_lom_get/set/call/describe/children` or
 `live_eval_python`.
 
@@ -182,7 +180,7 @@ restored exactly.
   parameters + 2082 MIDI proxies) and **only the parameters in the Configure list** as
   `parameters` — empty for big plug-ins (Serum 2 VST3/AU: 0 exposed). The API cannot add to a
   loaded device's list, but a **generated rack preset** can expose any VST3 parameter by its
-  ParameterId (max 128 per rack): `live_plugin_expose` ([PLUGIN_RACKS.md](PLUGIN_RACKS.md);
+  ParameterId (max 128 per rack): `live_plugin_expose` ([PLUGINS.md](PLUGINS.md);
   Serum 2 / Serum 2 FX maps ship, other VST3s need `live_plugin_param_map` once). The plug-in
   GUI itself and the plug-in's current sound (its state) are unreachable.
 - Simpler: `sample` (file, markers, slices, warp), playback/slicing modes, `replace_sample(path)`,
@@ -313,7 +311,7 @@ plus audio/MIDI streams (needed for analysis), but require Suite or the add-on.
 ## 13. Reference differences noted during the build
 
 - `ClipSlot.fire` has two overloads in 12.4.5: `fire()` and `fire(record_length,
-  launch_quantization, force_legato)`. `docs/LIVE_API_DUMP_12.4.5.md` only captured the first
+  launch_quantization, force_legato)`. A dump of the API only shows the first
   line of the docstring, which made it look argument-less; DarkLive calls plain `fire()` unless
   a record length / launch quantization / legato is asked for, and falls back to `fire()` on
   `TypeError`.
@@ -321,6 +319,3 @@ plus audio/MIDI streams (needed for analysis), but require Suite or the add-on.
   master cue "Preview Volume" (≈0.70 by default in a new set; default value 0.85).
 - The real browser has 15 roots including `legacy_libraries` (always empty) and list roots
   `user_folders`, `colors`; there is no `splice` root.
-- The full list of corrections (return/master routing, "Main", `Scene.time_signature_enabled`
-  writable, `Song.overdub`, enum values, ...) is in
-  [LIVE_API_VERIFIED.md §19](LIVE_API_VERIFIED.md).

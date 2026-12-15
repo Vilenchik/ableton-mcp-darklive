@@ -244,7 +244,7 @@ def _suggest(obj, prop):
 
 #: Properties that hold a ``Live.*`` enum value (an int) — these also accept
 #: the member name as a string in :func:`lom.set`.  Paths are relative to the
-#: ``Live`` module and verified against Live 12.4 (docs/LIVE_API_VERIFIED.md);
+#: ``Live`` module and verified against Live 12.4 (the verified Live 12.4 API reference);
 #: note ``clip.launch_quantization`` uses ``Clip.ClipLaunchQuantization``
 #: (0 = global), not ``Song.Quantization``.
 _ENUM_PROPERTIES = {

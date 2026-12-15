@@ -2,7 +2,7 @@
 
 Ableton Live 12 control plugin for Claude: a Python MIDI Remote Script (`remote_script/DarkLive`,
 stdlib only, Python 3.11 inside Live) + an MCP server (`mcp_server/darklive_mcp`, FastMCP, stdio).
-Open source (MIT). Overview: `README.md` (Russian: `README_RU.md`).
+Open source (MIT). Overview: `README.md`.
 
 - DarkLive defaults: port 9879 (beacon 9889) so it can run next to another Ableton MCP server (e.g. port 9877);
   `allow_eval` off; `read_only` (config.json / `DARKLIVE_READ_ONLY`) refuses every mutating
@@ -18,9 +18,9 @@ Open source (MIT). Overview: `README.md` (Russian: `README_RU.md`).
   `live_device_check_sound`) wrap `darklive_mcp/compose/` (pure Python) and
   `darklive_mcp/midifile.py` (stdlib SMF); tests in `tests/test_darklive_compose.py`.
 - Spec: `docs/ARCHITECTURE.md` (components, layout, threading, LOM paths, serialization, tool naming)
-  and `docs/PROTOCOL.md` (wire protocol). Live API: `docs/LIVE_API_VERIFIED.md`; the real 12.4.5
-  dump `docs/LIVE_API_DUMP_12.4.5.md` wins when they disagree. Check every new LOM call against
-  the dump before writing it (follow actions, save, macro mapping are NOT in the API; checked on
+  and `docs/PROTOCOL.md` (wire protocol); limits of the Live API: `docs/LIVE_API_NOTES.md`.
+  Check every new LOM call against a dump of the real API before writing it — make one with
+  `tests/dump_live_api.py` (follow actions, save, macro mapping are NOT in the API; checked on
   Live 12.4.6). The Session "carrier clip" trick for arrangement automation does NOT work on
   12.4.6 (envelope dropped on tracks with devices) -- use automation.record, which presses
   Back to Arrangement first (tools/automation.py).

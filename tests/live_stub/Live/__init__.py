@@ -1,7 +1,7 @@
 """Fake ``Live`` package used by the DarkLive test-suite.
 
 It mirrors the module layout and the API of the real Live 12.4 Object Model
-(see ``docs/LIVE_API_VERIFIED.md``) closely enough that remote-script code
+(see the verified Live 12.4 API reference) closely enough that remote-script code
 written against Live 12 runs unchanged:
 
     import Live

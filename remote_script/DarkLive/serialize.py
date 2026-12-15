@@ -24,7 +24,7 @@ DETAILS = ("minimal", "summary", "full")
 
 _MISSING = object()
 
-# Enum tables — values verified against Live 12.4 (docs/LIVE_API_VERIFIED.md).
+# Enum tables — values verified against Live 12.4 (the verified Live 12.4 API reference).
 
 #: ``device.type`` values (``Live.Device.DeviceType``) — midi_effect is 4.
 DEVICE_TYPES = {0: "undefined", 1: "instrument", 2: "audio_effect", 4: "midi_effect"}

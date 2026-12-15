@@ -1,7 +1,7 @@
 """Fake ``_Framework.ControlSurface`` — mirrors Live 12's real base class.
 
 Verified against the decompiled Live 12.4 ``_Framework/ControlSurface.py``
-(``docs/LIVE_API_VERIFIED.md`` §1):
+(the verified Live 12.4 API reference §1):
 
 * ``__init__(c_instance=None, *a, **k)`` stores ``c_instance``;
 * ``song()`` -> ``c_instance.song()``; ``application()`` ->

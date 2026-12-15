@@ -9,7 +9,7 @@ Removed after testing on Live 12.4.6: arrangement automation through a Session "
 never becomes track automation.  Use automation.record.
 Warp markers were already covered by ``clips.warp``.
 
-LOM facts used here (docs/LIVE_API_DUMP_12.4.5.md):
+LOM facts used here (the Live 12.4.5 API dump):
 * ``Track.take_lanes``, ``Track.create_take_lane()``, ``TakeLane.name`` (rw),
   ``TakeLane.arrangement_clips``, ``TakeLane.create_midi_clip(start, length)``,
   ``TakeLane.create_audio_clip(file_path, start)``.

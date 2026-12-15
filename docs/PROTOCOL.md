@@ -52,11 +52,10 @@ that could not be parsed. Clients report it instead of ignoring it; only lines w
 ## Events (server → client, unsolicited, optional)
 
 Only sent to clients that subscribed via `system.subscribe`. Shape:
-`{"event": "song.is_playing", "data": {...}}`. Core does not require events; they are a phase‑2
-nicety. Clients must ignore lines without `"ok"` (events) that they did not ask for — an
+`{"event": "song.is_playing", "data": {...}}`. Events are optional. Clients must ignore lines without `"ok"` (events) that they did not ask for — an
 `"ok": false` line with `"id": null` is an error (see above), not an event.
 
-## Core commands (implemented by the Fundament agents; everything else lives in handler modules)
+## Core commands
 
 | cmd | args | result |
 |---|---|---|

@@ -23,18 +23,18 @@ Live writes the Remote Script's messages into its log (one folder per Live versi
 
 | OS | Path |
 |---|---|
-| macOS | `~/Library/Preferences/Ableton/Live 12.4.5/Log.txt` (Finder: Go → Go to Folder…) |
-| Windows | `%APPDATA%\Ableton\Live 12.4.5\Preferences\Log.txt` (paste into Explorer's address bar) |
+| macOS | `~/Library/Preferences/Ableton/Live 12.x.x/Log.txt` (Finder: Go → Go to Folder…) |
+| Windows | `%APPDATA%\Ableton\Live 12.x.x\Preferences\Log.txt` (paste into Explorer's address bar) |
 
 DarkLive lines look like:
 
 ```
-RemoteScriptMessage: DarkLive: [info] DarkLive v1.0.0 ready on 127.0.0.1:9879 (Live 12.4.5, 140 commands, token required)
+RemoteScriptMessage: DarkLive: [info] DarkLive v1.0.0 ready on 127.0.0.1:9879 (Live 12.4.6, 204 commands, token required)
 ```
 
 Search for `DarkLive` and for `Traceback`. Tail it while you work:
 `tail -f ~/Library/Preferences/Ableton/Live*/Log.txt` (macOS) or
-`Get-Content "$env:APPDATA\Ableton\Live 12.4.5\Preferences\Log.txt" -Wait -Tail 50` (PowerShell).
+`Get-Content "$env:APPDATA\Ableton\Live 12.*\Preferences\Log.txt" -Wait -Tail 50` (PowerShell).
 Claude can write markers into it with `live_log("…")`.
 
 ## DarkLive is not listed under Control Surface
@@ -71,7 +71,7 @@ DarkLive...`, status bar: `DarkLive: port 9879 is in use`.
 - Pick another port on both sides: `install.py --port 9890` (on a paired machine:
   `--pair <ip> --port 9890 --token <T>`), then restart Live.
 - Right after opening a set or re-selecting the control surface the old socket may linger for a
-  moment: DarkLive now **retries the bind by itself** (every second for 3 minutes, then every
+  moment: DarkLive **retries the bind by itself** (every second for 3 minutes, then every
   10 s). `live_status(include_server=true)` → `server.bind` shows `bound`, the `attempts`, the
   last `error` and `retry_in`. Only if it never binds: select *None*, wait a few seconds, select
   DarkLive again.
@@ -145,16 +145,10 @@ The Remote Script rejects requests whose token differs from its `config.json`.
 
 Live exposes a plug-in's parameters to scripts exactly as it shows them in its device panel:
 
-- Big plug-ins (Serum 2 VST3 and AU: **0 of 2623**) expose **nothing** after a plain load — Live
-  only lists the device's Configure selection, and its API cannot add to it. For **VST3**
-  plug-ins no click is needed: `live_plugin_expose(plugin="Serum 2", parameters=["sound_design"],
-  new_track=true)` loads the plug-in inside a generated rack preset that exposes up to 128 chosen
-  parameters (a curated Serum 2 "sound_design" set ships with DarkLive, optional rack-macro
-  wiring with `macros=`, starting sounds with `preset_file=` from `live_plugin_preset_files`).
-  Other VST3 plug-ins need `live_plugin_param_map(plugin=...)` once (it probes the parameter ids,
-  ~30 s). Details: [PLUGIN_RACKS.md](PLUGIN_RACKS.md). Limits: 128 parameters per rack, the sound
-  restarts from the preset/template when you re-expose, `.SerumPreset` files cannot be embedded,
-  and Audio Units expose nothing this way — prefer the VST3 version.
+- Big plug-ins (Serum 2: **0 of 2623**) expose **nothing** after a plain load — Live only lists
+  the device's Configure selection. For VST3 plug-ins use `live_plugin_expose`; other VST3
+  plug-ins need `live_plugin_param_map(plugin=...)` once. How it works and its limits:
+  [PLUGINS.md](PLUGINS.md).
 - Fallback (AU / VST2, or when you prefer it): click the plug-in device's **Configure** button
   (wrench), move the knobs you want in the plug-in window (each becomes a parameter), click
   Configure again. Save the set (or a default preset) so the selection sticks. Then
@@ -182,8 +176,7 @@ Live exposes a plug-in's parameters to scripts exactly as it shows them in its d
   `%USERPROFILE%\OneDrive\Documents\Ableton\User Library`. The installer checks there; mark the
   folder "Always keep on this device" so Live finds the files offline.
 - Non-ASCII user names are fine; if a console shows `?` instead of `→`, it is only the console
-  font/encoding. The dev tools (`tests/live_query.py`, `tests/integration_check.py`) print UTF-8
-  even into a pipe, so names like "C♯" or emoji no longer crash them on Windows.
+  font/encoding.
 - OneDrive for Business redirects *Documents* to `%USERPROFILE%\OneDrive - <Company>\Documents`;
   the installer and the dev tools find it through the `OneDriveCommercial` variable (and read the
   exact Remote Script folder from `~/.darklive/install.json` afterwards).
@@ -202,7 +195,6 @@ Live exposes a plug-in's parameters to scripts exactly as it shows them in its d
 | `… is not usable for the MCP server … was not created by the DarkLive installer` | Your `--venv-dir` has an old/broken Python; the installer never deletes a venv it did not create. Fix or remove it, or pick another `--venv-dir`. |
 | `… has no pip and ensurepip failed` | The venv was made by `uv venv` without pip: install uv and re-run with `--uv`, or delete `~/.darklive/venv` and re-run. |
 | Uninstaller: `could not remove … files in it are in use` (exit code 1) | Quit Claude Desktop (tray → Quit), Claude Code sessions using DarkLive (and Live for the Remote Script), then run the uninstaller again — it kept `install.json` so it knows what is left. |
-| A re-run turned LAN mode / `--no-allow-eval` off | Not any more: re-runs keep the installed settings and print them under *Settings* ("kept from the previous install"). Change them with `--network/--no-network`, `--local`, `--allow-eval/--no-allow-eval`, `--beacon/--no-beacon`, `--port`, `--pair`. |
 | PowerShell: "running scripts is disabled" | Use `powershell -ExecutionPolicy Bypass -File installers\install.ps1`, or `py installers\install.py`. |
 
 `--dry-run` shows every step without writing anything.
@@ -218,7 +210,7 @@ Live exposes a plug-in's parameters to scripts exactly as it shows them in its d
 | `forbidden` | `live_eval_python` is disabled: `allow_eval: false`, **or no token is configured** (eval is always token-protected). Set a token in both config files (re-run the installer, or see [INSTALL.md](INSTALL.md#manual-install-without-the-installer)) and restart Live. |
 | `internal` | A bug — the message includes Live's error; the traceback is in Log.txt. Please report it with the Log.txt lines. |
 
-Things that are simply not possible through Live's API (saving, exporting audio, freezing,
-grouping tracks, arrangement automation, mapping macros, deleting rack chains, saving presets,
-Sampler zones, the Drum Sampler's sample) are listed in [LIVE_API_NOTES.md](LIVE_API_NOTES.md#12-not-possible-through-the-lom--and-what-to-do-instead)
+Things that are not possible through Live's API (saving, exporting audio, freezing, creating
+groups, mapping macros, deleting rack chains, saving presets, Sampler zones, the Drum Sampler's
+sample) are listed in [LIVE_API_NOTES.md](LIVE_API_NOTES.md#12-not-possible-through-the-lom--and-what-to-do-instead)
 with the workaround for each.

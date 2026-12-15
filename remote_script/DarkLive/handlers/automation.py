@@ -1,6 +1,6 @@
 """Clip automation envelopes, parameter automation state and re-enable.
 
-What Live's Python API offers (``docs/LIVE_API_DUMP_12.4.5.md``):
+What Live's Python API offers (the Live 12.4.5 API dump):
 
 * ``clip.automation_envelope(param)`` -> ``Live.Envelope.Envelope`` or None.
   Live 12.4.5's own docstring: *None if the envelope doesn't exist, None for

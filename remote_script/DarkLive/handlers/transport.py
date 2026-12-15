@@ -12,7 +12,7 @@ Only commands that change the Live *document* are ``mutating`` (one undo step
 each).  Pure transport actions (play, stop, locate, undo/redo themselves) are
 not, so they never add entries to Live's undo history.
 
-Verified on Live 12.4.5 (docs/live_test/T1-global.md): Live applies some song
+Verified on Live 12.4.5 (real-Live tests, 2026-09): Live applies some song
 properties on its *next* main-thread tick — ``is_playing`` (start/stop/continue),
 ``current_song_time`` (also ``jump_by`` and cue jumps), ``loop``, ``punch_in``,
 ``punch_out``, ``session_automation_record``, ``record_mode`` and

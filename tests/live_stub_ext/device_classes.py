@@ -1,5 +1,5 @@
 """Stub extension: native device classes with class-specific API (Live 12.4.5 dump,
-docs/LIVE_API_DUMP_12.4.5.md) — ``WavetableDevice``, ``LooperDevice``,
+the Live 12.4.5 API dump) — ``WavetableDevice``, ``LooperDevice``,
 ``HybridReverbDevice`` and ``Eq8Device``, plus their Boost-style enums.
 
 Only what the real classes have is modelled (names, read-only-ness, enum types):

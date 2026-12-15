@@ -861,7 +861,7 @@ def test_beacon_starts_and_stops_with_the_bridge(bridge_factory, udp_listener):
 
 
 # --------------------------------------------------------------------------
-# threading model (docs/LIVE_API_VERIFIED.md §1, ARCHITECTURE §10)
+# threading model (the verified Live 12.4 API reference §1, ARCHITECTURE §10)
 # --------------------------------------------------------------------------
 
 def test_dispatch_on_the_main_thread_runs_inline(bridge):
@@ -985,7 +985,7 @@ def test_edition_comes_from_get_variant(song):
 
 
 # --------------------------------------------------------------------------
-# the stub mirrors the verified Live 12.4 API (docs/LIVE_API_VERIFIED.md)
+# the stub mirrors the verified Live 12.4 API (the verified Live 12.4 API reference)
 # --------------------------------------------------------------------------
 
 def test_stub_enums_are_boost_style():

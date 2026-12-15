@@ -1,5 +1,5 @@
 """Stub extension: the Drum Rack / Simpler functions of ``Live.Conversions`` (Live 12,
-docs/LIVE_API_DUMP_12.4.5.md "Module-level functions") used by racks.convert and
+the Live 12.4.5 API dump "Module-level functions") used by racks.convert and
 simpler.action "to_drum_rack"::
 
     create_midi_track_from_drum_pad(song, drum_pad) -> None

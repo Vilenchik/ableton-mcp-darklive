@@ -12,7 +12,7 @@ from . import log
 
 #: Class names Live uses for third party plugin wrappers: ``PluginDevice``
 #: (VST2 and VST3) and ``AuPluginDevice`` (Audio Units, macOS).  Verified in
-#: Ableton's factory scripts (``docs/LIVE_API_VERIFIED.md``).
+#: Ableton's factory scripts (the verified Live 12.4 API reference).
 PLUGIN_CLASS_NAMES = ("PluginDevice", "AuPluginDevice")
 
 #: Max for Live device class names.

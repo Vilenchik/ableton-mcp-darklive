@@ -44,7 +44,7 @@ from ..registry import BridgeError, command
 
 DETAILS = ("minimal", "summary", "full")
 
-#: Simpler / Sample enums (verified in docs/LIVE_API_DUMP_12.4.5.md).
+#: Simpler / Sample enums (verified in the Live 12.4.5 API dump).
 PLAYBACK_MODES = {0: "classic", 1: "one_shot", 2: "slicing"}
 SLICING_PLAYBACK_MODES = {0: "mono", 1: "poly", 2: "thru"}
 SLICING_STYLES = {0: "transient", 1: "beat", 2: "region", 3: "manual"}

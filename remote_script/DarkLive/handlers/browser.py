@@ -1,6 +1,6 @@
 """Live's browser: roots, browsing, cached search, loading, hot-swap and preview.
 
-What the Live API offers (``docs/LIVE_API_DUMP_12.4.5.md``, ``Live.Browser``):
+What the Live API offers (the Live 12.4.5 API dump, ``Live.Browser``):
 
 * ``app.browser`` has BrowserItem roots ``instruments``, ``sounds``, ``drums``,
   ``audio_effects``, ``midi_effects``, ``plugins``, ``max_for_live``, ``clips``,

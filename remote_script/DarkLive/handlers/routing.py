@@ -2,7 +2,7 @@
 routing summary and a helper that routes one track into another (resampling, bus
 and side-chain setups).
 
-Live 12 routing API (``docs/LIVE_API_VERIFIED.md`` §5): assign an element of
+Live 12 routing API (the verified Live 12.4 API reference §5): assign an element of
 ``track.available_{input,output}_routing_{types,channels}`` — matched here by
 ``display_name``. Channels change after the type changes, so types are set
 first. Monitoring (and arm) exist on MIDI/audio tracks only. Which routings a

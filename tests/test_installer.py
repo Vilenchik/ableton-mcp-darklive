@@ -1473,8 +1473,8 @@ def test_bundle_of_this_repository_has_the_installers_and_skill(tmp_path):
 # ---------------------------------------------------------------------------
 
 USER_DOCS = ("README.md", "docs/INSTALL.md", "docs/NETWORK.md", "docs/TROUBLESHOOTING.md",
-             "docs/LIVE_API_NOTES.md", "docs/ARCHITECTURE.md", "docs/LIVE_API_VERIFIED.md",
-             "docs/LIVE_TEST_REPORT.md", ".claude/skills/darklive/SKILL.md")
+             "docs/LIVE_API_NOTES.md", "docs/ARCHITECTURE.md", "docs/PLUGINS.md",
+             ".claude/skills/darklive/SKILL.md")
 
 
 def test_docs_only_name_tools_that_exist():

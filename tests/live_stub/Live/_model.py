@@ -5,7 +5,7 @@ Everything lives in this single module so the public ``Live.*`` sub-modules
 circular-import problems.
 
 **This stub mirrors the real Live 12.4 Python API** as recorded in
-``docs/LIVE_API_VERIFIED.md`` (runtime capture of Live 12.4 + Cycling '74 LOM
+the verified Live 12.4 API reference (runtime capture of Live 12.4 + Cycling '74 LOM
 docs + Ableton's own factory scripts).  Fidelity rules the stub follows so
 that code which passes here also works inside Live:
 
@@ -1329,7 +1329,7 @@ class PluginDevice(Device):
     """``Live.PluginDevice.PluginDevice`` (VST2/VST3: class_name ``PluginDevice``;
     Audio Units: ``AuPluginDevice``).
 
-    Live 12.4.5 (measured with Serum 2 and Apple AUs, ``docs/live_test/T4-plugins.md``):
+    Live 12.4.5 (measured with Serum 2 and Apple AUs, real-Live tests, 2026-09):
     ``parameters`` is "Device On" + the plug-in's **Configure** list only (Live fills it by
     itself for small plug-ins and leaves it empty for big ones such as Serum 2), while
     ``get_parameter_names()`` lists **every** parameter the plug-in has (never "Device On").

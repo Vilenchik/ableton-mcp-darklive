@@ -1,7 +1,7 @@
 """Cue points (arrangement locators) and song-time conversion.
 
-Live's API for locators is small (``docs/LIVE_API_VERIFIED.md`` §4,
-``docs/LIVE_API_DUMP_12.4.5.md`` ``Live.Song.CuePoint``):
+Live's API for locators is small (the verified Live 12.4 API reference §4,
+the Live 12.4.5 API dump ``Live.Song.CuePoint``):
 
 * ``song.cue_points`` — in *creation* order on Live 12.4.5 (not by time; the
   handlers sort them, so every ``index`` here is the time order);

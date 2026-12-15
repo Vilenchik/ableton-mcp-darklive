@@ -39,7 +39,7 @@ def lom_get(ctx, path, prop=None, detail="summary"):
         continuous parameter): that comes back as ``invalid_state``.
         Enum-like properties are plain ints (``launch_quantization`` 0 =
         global; ``device.type`` 4 = midi_effect) — see
-        docs/LIVE_API_VERIFIED.md.
+        the verified Live 12.4 API reference.
     """
     if not isinstance(path, str):
         raise BridgeError("bad_args", "path must be a string")

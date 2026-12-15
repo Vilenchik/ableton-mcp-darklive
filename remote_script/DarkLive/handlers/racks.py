@@ -15,7 +15,7 @@ Drum pads (``note`` argument): a MIDI note 0..127, a note name in Live's
 octave numbering (``"C1"`` = 36, ``"F#2"``, ``"Db1"``; C3 = 60), a pad name
 (``"Kick"``) or the name of one of the pad's chains.
 
-Live facts (docs/LIVE_API_DUMP_12.4.5.md, checked on Live 12.4.5): ``drum_pads``
+Live facts (the Live 12.4.5 API dump, checked on Live 12.4.5): ``drum_pads``
 has 128 pads only for the top-most Drum Rack (nested Drum Racks report none —
 chains still carry ``in_note``); ``DrumPad.name`` is read-only: the chain's name
 for one chain, "Multi" for several, the note name ("D1") for an empty pad;

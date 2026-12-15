@@ -3,7 +3,7 @@
 Runs the handlers against the shared stub, which mirrors what the running Live 12.4.5 did
 (unlooped clip braces, crop / duplicate-loop regions, same-pitch note merging,
 ``duplicate_clip_slot`` overwriting, ``force_legato`` on empty slots, ``pitch_fine`` carry).
-See ``docs/live_test/T2-tracks-clips.md``.
+See real-Live tests, 2026-09.
 """
 
 import pytest

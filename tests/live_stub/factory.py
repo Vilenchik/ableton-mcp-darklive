@@ -19,7 +19,7 @@ Typical use::
                             notes=[(60, 0.0, 0.5, 100), (64, 1.0, 0.5, 90)])
 
 Remember the verified Live 12 facts the stub enforces (see
-``docs/LIVE_API_VERIFIED.md``): every device's ``parameters[0]`` is
+the verified Live 12.4 API reference): every device's ``parameters[0]`` is
 ``"Device On"`` (your ``params`` start at index 1), ``device.is_active`` is
 read-only, read-only properties raise ``AttributeError`` when assigned, and
 ``DeviceType.midi_effect == 4``.

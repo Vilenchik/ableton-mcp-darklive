@@ -59,8 +59,8 @@ Security notes:
 - The token protects against other people on your network, but the connection is **not
   encrypted** (plain TCP). Use LAN mode on your home/studio network only — not on public Wi-Fi.
 - Anyone with the token can run any command, including `live_eval_python` (arbitrary Python inside
-  Live) when `allow_eval` is true. Install with `--no-allow-eval` if the token is shared more
-  widely. Rotate it with `--new-token` (then re-pair the other machine).
+  Live) when `allow_eval` is on (it is off unless you install with `--allow-eval`). Rotate the
+  token with `--new-token` (then re-pair the other machine).
 - Across untrusted networks, keep Live in localhost mode and tunnel:
   `ssh -N -L 9879:127.0.0.1:9879 you@live-machine`, then point the MCP server at `127.0.0.1:9879`
   with the Live machine's token. VPNs such as Tailscale/WireGuard work too (use the VPN IP with
@@ -77,7 +77,7 @@ The installer prints it at the end. To read it later: open the Remote Script's `
 run `python -c "import json,pathlib; print(json.loads(pathlib.Path.home().joinpath('.darklive','config.json').read_text())['token'])"`.
 
 The Remote Script reads its config when Live loads the control surface — after changing it,
-restart Live or re-select DarkLive in *Preferences → Link, Tempo & MIDI → Control Surface*.
+restart Live or re-select DarkLive in *Settings → Link, Tempo & MIDI → Control Surface*.
 
 ## macOS Local Network permission
 

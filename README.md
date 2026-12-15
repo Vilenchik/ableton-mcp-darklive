@@ -12,8 +12,7 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 [![Ableton Live 12](https://img.shields.io/badge/Ableton%20Live-12-orange)](https://www.ableton.com/live/)
 
 [**Quick start**](#quick-start) ·
-[**Tool reference**](docs/TOOLS.md) ·
-[**По-русски**](README_RU.md)
+[**Tool reference**](docs/TOOLS.md)
 
 </div>
 
@@ -60,9 +59,12 @@ cd DarkLive
 The installer puts DarkLive into Live and adds it to Claude Desktop and Claude Code by itself.
 Another AI app (Codex, Cursor, Gemini CLI …): [add the server to its MCP config](docs/INSTALL.md#other-mcp-clients).
 
-**2. Enable it in Live**
+**2. Enable it in Ableton Live**
 
-Settings → Link, Tempo & MIDI → Control Surface → **DarkLive**.
+1. Restart Live (it finds new scripts only at start).
+2. Open **Settings** (macOS: Live → Settings, Windows: Options → Settings) → **Link, Tempo & MIDI**.
+3. In a free **Control Surface** slot pick **DarkLive**; leave Input and Output on **None**.
+4. The status bar at the bottom shows `DarkLive … ready on port 9879`.
 
 **3. Check**
 

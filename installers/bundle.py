@@ -35,7 +35,7 @@ TOP_FOLDER = "DarkLive"
 
 #: Top-level entries that go into the bundle (missing ones are skipped).
 INCLUDE = ("remote_script", "mcp_server", "installers", "docs", "tests", ".claude/skills",
-           "examples", "README.md", "README_RU.md", "CLAUDE.md")
+           "README.md", "LICENSE", "CLAUDE.md")
 #: Directory names never packed, wherever they are.
 EXCLUDE_DIRS = ("__pycache__", ".git", ".venv", "venv", ".pytest_cache", ".mypy_cache",
                 ".ruff_cache", "build", "dist", ".darklive_work", ".idea", ".vscode")

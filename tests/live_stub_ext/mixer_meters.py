@@ -1,6 +1,6 @@
 """Stub extension: settable level meters and CPU figures (the shared stub reads 0).
 
-Live 12.4.5 (``docs/LIVE_API_DUMP_12.4.5.md``, Track): ``output_meter_level`` (MIDI or audio,
+Live 12.4.5 (the Live 12.4.5 API dump, Track): ``output_meter_level`` (MIDI or audio,
 0..1), ``output_meter_left/right`` (tracks with audio output only — real Live raises
 otherwise), ``input_meter_level`` and ``input_meter_left/right`` (audio tracks only),
 ``performance_impact``; ``Application.average_process_usage`` / ``peak_process_usage`` are

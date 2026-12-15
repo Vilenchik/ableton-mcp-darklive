@@ -766,7 +766,7 @@ def _meter(value):
 def meter_row(ctx, track, include_input=False, include_impact=False):
     """Momentary meters of one track: ``{name, type, level, left?, right?, peak, audio}``.
 
-    Live 12.4.5 (``LIVE_API_DUMP``): ``output_meter_level`` is the MIDI or audio
+    Live 12.4.5 (the Live 12.4.5 API dump): ``output_meter_level`` is the MIDI or audio
     meter of the track output (after the mixer), ``output_meter_left/right``
     exist for tracks with audio output only; all are 0.0..1.0.  The ``input_*``
     meters show what arrives at the track input (``input_meter_left/right``:

@@ -1,12 +1,33 @@
 # Plug-in compatibility
 
-How DarkLive reaches the parameters of popular third-party plug-ins. Tested on Live 12.4.6 Suite,
-Windows 10, VST3 versions of every plug-in. Each one was loaded on an audio track and checked for:
+How DarkLive reaches the parameters of third-party plug-ins. The table was made on Live 12.4.6
+Suite, Windows 10, with the VST3 version of every plug-in; Serum 2 was also tested on Live 12.4.5,
+macOS. Each one was loaded on an audio track and checked for:
 how many parameters Live shows right away, whether a parameter map can be built
 (`live_plugin_param_map`), whether `live_plugin_expose` works, and how values can be set.
 
 Your plug-ins may differ (version, format, OS). `live_plugin_list` reports what you have, and its
 `needs_configure` list names the plug-ins that need `live_plugin_expose`.
+
+## How `live_plugin_expose` works
+
+Live shows only the parameters in a plug-in's *Configure* list, and for big plug-ins that list
+starts empty (Serum 2: 0 of 2623). Live's API cannot add to it. DarkLive writes a rack preset
+(`.adg`) that lists the wanted parameters by their VST3 ParameterId, saves it to
+`User Library/DarkLive/Racks/` and loads it through Live's browser. Live resolves the names
+itself.
+
+1. A **map** (parameter name → ParameterId) tells DarkLive which ids to write. Maps for Serum 2,
+   Serum 2 FX, RC-20 and ShaperBox 3 ship with DarkLive. For other VST3 plug-ins
+   `live_plugin_param_map(plugin=...)` builds one by probing (about 10–30 s, once) and caches it in
+   `User Library/DarkLive/Maps/`.
+2. `live_plugin_expose(plugin=..., parameters=[names or groups])` loads the plug-in inside an
+   Instrument or Audio Effect Rack with up to 128 of those parameters, optionally wired to rack
+   macros (`macros={"1": "Filter 1 Freq"}`).
+3. From then on the parameters are set and automated like any other.
+
+Expose replaces a plug-in that is already on the track, at the same position. The first load of
+a new rack file waits 3–5 s for Live's browser to index it.
 
 ## Summary
 
@@ -68,8 +89,12 @@ Parameter names (full lists: `live_plugin_param_map(plugin=..., filter=...)`):
   `Filter Cutoff/Heat/Scream/Enabled`, per band `B1..B3 Trash Drive/Mix/Style…`,
   `B1..B3 Convolution …`, crossovers `Low Mid Cutoff`, `Mid High Cutoff`, `Oversample`.
 - **Glitch 2:** `<MODULE>:<Parameter>`: `MST:Mix/Pan/Volume`, `RND:Weight`, `MOD:*`, `TAP:*`, `RET:*` …
-- **Serum 2 / Serum 2 FX:** group `sound_design` (120) and groups `osc a`, `filter 1`, `env`,
-  `lfo`, `fx`, `macros` … (see `live_plugin_expose`).
+- **Serum 2 / Serum 2 FX:** 541 parameters. Group `sound_design` (120 curated controls) and
+  groups `osc`, `osc a|b|c`, `sub`, `noise`, `filter 1|2`, `env`, `lfo`, `macros`, `fx`,
+  `unison`, `mod`, `arp`. Any words that start several names work as a group: `"filter 1"`
+  gives every `Filter 1 …` parameter. Starting sound: Serum's Init patch, or a `.vstpreset` /
+  Live preset via `preset_file` (`live_plugin_preset_files` lists them). `.SerumPreset` files
+  cannot be embedded — load them in Serum's own browser.
 
 ## Maps taken from a manual Configure (RC-20, ShaperBox 3)
 
@@ -84,7 +109,6 @@ with an empty map (the bundled copy survives).
 To map another plug-in like this: save the configured rack, then run
 `installers/map_from_rack.py --rack ... --device ... --map ...` (in the `.adg` XML,
 `PluginParameterSettings` `Index` i ↔ Live parameter i+1; 0 is Device On).
-
 
 - **RC-20 Retro Color v2** — 112 of 113 (only the second `Bypass` is missing). All modules and modes,
   including ones hidden in the UI: `LOSS Codec *`, `WOBBLE * Rate Synced / Sync Mode`,
@@ -125,6 +149,17 @@ All 31 single-module plug-ins map completely by probing; then use `live_plugin_e
 Names carry the module prefix as in full Ozone (`MAX: …`, `GAIN: …`). The Maximizer has no
 Threshold/Ceiling: loudness is `MAX: Input Gain` (dB), the ceiling is `MAX: Output Level` (bare
 number, «-0.30»). Verified: `"4 dB"`, `"20 %"`, `"-0.3"`, `"On"` via `live_device_set_parameters`.
+
+## Limits
+
+- **VST3 only.** AU racks load, but Live exposes nothing through them; VST2 is not supported.
+  For AU and VST2 use Live's *Configure* button by hand.
+- **At most 128 parameters per plug-in.** More crashes Live, so DarkLive refuses. Expose another
+  set when you need different parameters.
+- **The current sound is lost on re-expose.** Live's API cannot read a plug-in's state, so a
+  re-exposed plug-in restarts from `preset_file` or the default. Expose first, then design.
+- **Hashed ParameterIds cannot be probed** (some JUCE plug-ins, RC-20): such plug-ins need a map
+  taken from a manual Configure, as above.
 
 ## Not tested
 

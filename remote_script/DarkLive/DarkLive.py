@@ -1,7 +1,7 @@
 """The DarkLive control surface: lifecycle, Context and the main-thread pump.
 
 Threading model (``docs/ARCHITECTURE.md`` §3 as corrected in §10 and
-``docs/LIVE_API_VERIFIED.md`` §1 — this is the critical part):
+the verified Live 12.4 API reference §1 — this is the critical part):
 
 * Live's Object Model may only be touched from Live's **main thread**.
 * :class:`~.server.BridgeServer` runs on daemon threads.  For every request it
