@@ -210,17 +210,17 @@ decay, width) so nothing is static.
 
 ## 9. Genre cheat sheet (arrangement + signature moves)
 
-| Genre | Structure | Builds & signature FX |
+| Genre (BPM) | Structure | Builds & signature FX |
 |---|---|---|
-| House / tech house | 16-32 bar intro/outro, 2 drops, breakdown 16 | Filter sweeps on the music bus, clap/snare rolls, off-beat open hat drops out before the drop, vocal chops with delay throws, strong side-chain pump |
-| Techno | Long evolving sections (32+), no real "chorus"; tension by modulation | Slow filter/decay/reverb automation over 32-64 bars, rumble bass (reverbed kick, low-passed, side-chained), hat decay opening, one-bar kick drops |
-| Trance / melodic techno | Long breakdown (32-64) with the full melody, big build, euphoric drop | Supersaw stacks, 16-bar snare roll + riser + pitch rise, long hall reverbs, arp over pads, white-noise sweeps |
-| Drum & bass | Intro 16-32, drop 32-64, short breakdown, second drop with switched bass | Bass modulation/resampling, fast risers, half-time switch-ups, amen fills at phrase ends |
-| Dubstep / bass music | Intro 16, build 8-16, drop 16-32 (half-time, 140), repeat | Extreme pre-drop silence + vocal one-shot, call-and-response bass sounds per bar, LFO filter wobbles |
-| Hip-hop / trap | Hook-verse form, 8-16 bar loops with mutes | Drum drop-outs (1-2 beats) before sections, 808 glides, hat rolls (1/32, triplets) as fills, filtered-sample intro, tape-stop |
-| Pop / dance-pop | Verse / pre / chorus / bridge, 2.5-3.5 min, hook within 30 s | Pre-chorus lift with drums thinning, riser + reverse reverb into the chorus vocal, final chorus with added harmonies |
-| Lo-fi / chillhop | Loop based, 2-3 min, A/B sections with small changes | Vinyl noise, side-chained pads, low-passed everything (top ~8-10 kHz), tape wobble (slow pitch LFO), drum mutes as transitions |
-| Ambient / downtempo | Slow evolution, no drops | Long fades, reverb/delay as instruments, spectral freezes, density changes instead of drum fills |
+| House / tech house (122-126) | 16-32 bar intro/outro, 2 drops, breakdown 16 | Filter sweeps on the music bus, clap/snare rolls, off-beat open hat drops out before the drop, vocal chops with delay throws, strong side-chain pump |
+| Techno (128-135) | Long evolving sections (32+), no real "chorus"; tension by modulation | Slow filter/decay/reverb automation over 32-64 bars, rumble bass (reverbed kick, low-passed, side-chained), hat decay opening, one-bar kick drops |
+| Trance / melodic techno (124-140) | Long breakdown (32-64) with the full melody, big build, euphoric drop | Supersaw stacks, 16-bar snare roll + riser + pitch rise, long hall reverbs, arp over pads, white-noise sweeps |
+| Drum & bass (172-176) | Intro 16-32, drop 32-64, short breakdown, second drop with switched bass | Bass modulation/resampling, fast risers, half-time switch-ups, amen fills at phrase ends |
+| Dubstep / bass music (140) | Intro 16, build 8-16, drop 16-32 (half-time, 140), repeat | Extreme pre-drop silence + vocal one-shot, call-and-response bass sounds per bar, LFO filter wobbles |
+| Hip-hop (85-95) / trap (140, half-time) | Hook-verse form, 8-16 bar loops with mutes | Drum drop-outs (1-2 beats) before sections, 808 glides, hat rolls (1/32, triplets) as fills, filtered-sample intro, tape-stop |
+| Pop / dance-pop (100-128) | Verse / pre / chorus / bridge, 2.5-3.5 min, hook within 30 s | Pre-chorus lift with drums thinning, riser + reverse reverb into the chorus vocal, final chorus with added harmonies |
+| Lo-fi / chillhop (70-90) | Loop based, 2-3 min, A/B sections with small changes | Vinyl noise, side-chained pads, low-passed everything (top ~8-10 kHz), tape wobble (slow pitch LFO), drum mutes as transitions |
+| Ambient / downtempo (60-100) | Slow evolution, no drops | Long fades, reverb/delay as instruments, spectral freezes, density changes instead of drum fills |
 
 ## 10. Finishing checklist
 

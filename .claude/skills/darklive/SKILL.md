@@ -21,7 +21,7 @@ idea, check theory and sound with the analysis tools.
 ## 1. Start every session the same way
 
 1. `live_status` - is Live reachable, which version/edition, is `allow_eval` on?
-   - `type: "connection"`: tell the user to start Live and enable **Preferences -> Link, Tempo &
+   - `type: "connection"`: tell the user to start Live and enable **Settings -> Link, Tempo &
      MIDI -> Control Surface -> DarkLive** (Input/Output: None). For another computer:
      `live_discover`, then `live_connect(host, port, token, persist=true)` (ask the user for the
      token; it is in the Live machine's `Remote Scripts/DarkLive/config.json`).
@@ -77,16 +77,7 @@ added or removed. Prefer the `path` fields from the latest summary, or names.
 
 ## 4. The full production recipe (8 bars, ~25 calls)
 
-Genre starting points (tempo, feel, key):
-
-| Genre | Tempo | Drums | Key / harmony |
-|---|---|---|---|
-| House | 122-126 | four-on-the-floor kick, clap on 2+4, off-beat open hat | minor, i-VI-III-VII |
-| Techno | 128-135 | kick every beat, closed 16th hats, sparse clap | minor/phrygian, one chord + stabs |
-| Hip-hop / boom bap | 85-95 | kick 1 + "and of 2", snare 2+4, swung hats (`swing=0.55`) | minor 7ths, ii-V |
-| Trap | 140 (half-time feel) | 808 kick, snare on 3, 1/32 hat rolls | minor, dark pads |
-| Drum & bass | 172-176 | two-step kick/snare, fast hats | minor, long pads |
-| Lo-fi | 70-85 | swung, humanized, low velocity | major 7ths/9ths |
+Tempo, drums and harmony per genre: `PRODUCTION.md` §9.
 
 1. **Set** - `live_transport_set(tempo=124, signature="4/4")`; sections first if the user wants
    a song: `live_cue_layout(cues=[{"name":"Intro","bar":1},{"name":"Drop","bar":9}])` (works
@@ -139,6 +130,8 @@ Genre starting points (tempo, feel, key):
     duplicate result); **track automation in the arrangement**: `live_automation_record(parameter=
     "Filter Freq", track=..., points=[[0, "200 Hz"], [32, "4 kHz"]], start=..., end=...)` - it
     plays through the range in real time (poll `action="status"`), then restores the transport.
+    It presses *Back to Arrangement* and sets the start marker itself (Live records from the
+    start marker, and playing Session clips would block the arrangement).
 11. **Bounce / export** - `live_record_resample(start="1.1.1", bars=8, source="master")` records
     the section onto an audio track in real time (plays through the speakers; tell the user).
     Freeze a track: `live_record_resample(source="Bass", channel="Post FX")`.
@@ -166,27 +159,42 @@ a failure stay; next-tick state such as the playhead reads stale inside the batc
   It needs the optional audio libraries (`type: "unsupported"` carries the pip command - relay
   it). It measures; the user's ears decide.
 
+## 4c. Composition helpers
+
+Generate or develop material instead of writing every note by hand (most write into a clip with
+`target_track`/`target_slot`, or return notes):
+- Rhythm: `live_compose_euclid(pulses, steps, rotation)` - Euclidean patterns, stacked layers
+  for polyrhythms.
+- Process: `live_compose_process(technique="tintinnabuli" | "phase_shift" | "additive")` -
+  Pärt, Reich and Glass techniques on a melody.
+- Harmony: `live_theory_next_chord` (what can follow), `live_theory_harmonize` (chords under a
+  melody), `live_theory_countermelody` (species counterpoint), `live_harmony_explore(action=
+  "neighbors" | "path" | "mediants" | "classify")` - neo-Riemannian moves, dark and cinematic.
+- Motifs: `live_motif_find` (recurring figures across clips), `live_motif_transform`
+  (inversion, retrograde, augmentation, fragmentation, octave shift).
+- Files: `live_midi_import` / `live_midi_export` / `live_midi_inspect` (.mid).
+- Sanity: `live_device_check_sound(track)` plays one note and reads the meter - use it after
+  loading an instrument before writing parts.
+- Take lanes (Live 12.2+): `live_take_create`, `live_take_create_clip`, `live_take_list`.
+
 ## 5. Instruments, effects, plug-ins, samples, parameters
 
 - Built-in device, no preset needed: `live_device_insert(name="EQ Eight", track=...)` (12.3+).
 - Presets/sounds from Live's library: `live_browser_load(query, category="instrument" |
   "audio_effect" | "midi_effect" | "drum_kit")`, or `live_browser_search` +
   `live_browser_load(uri=...)`; replace a device in place with `live_browser_hotswap`.
-- **Serum 2 / big VST3 plug-ins**: a plain load exposes **0** parameters (Live only shows the
-  device's Configure list). Use `live_plugin_expose(plugin="Serum 2",
-  parameters=["sound_design"], new_track=true)` - 120 curated controls; add names/groups
-  ("osc a", "filter", "env", "lfo", "fx", "macros"; max 128 per rack), wire macros with
-  `macros={"1": "Filter 1 Freq"}`, start from a sound with
-  `live_plugin_preset_files(plugin="Serum 2")` -> `preset_file=`. Then
-  `live_device_set_parameters` / automation on the returned `device` path. Expose **first**, then
-  design: re-exposing restarts the sound from the preset/template. `.SerumPreset` files cannot be
-  embedded (load them in Serum's window: `live_plugin_set(editor_open=true)`). Other VST3s:
-  `live_plugin_param_map(plugin=...)` once. Audio Units expose nothing this way - prefer VST3;
-  for AU/VST2 ask the user to use the device's **Configure** button (`live_plugin_configure`
-  lists the names and waits).
-- Per-plug-in status on the user's machine (visible / expose / Configure, unit quirks of
-  Valhalla and iZotope): `docs/PLUGINS.md`. iZotope displays many values without units - send
-  `"-3"`, not `"-3 dB"`.
+- **Big VST3 plug-ins** (Serum 2, Pro-Q 4, Neutron, Ozone, Trash, RC-20, ShaperBox, single
+  iZotope modules): a plain load exposes **0** parameters (Live only shows the Configure list).
+  Use `live_plugin_expose(plugin=..., parameters=[...], new_track=true)`: up to 128 parameters
+  per rack. Serum 2 has curated groups (`["sound_design"]`, "osc a", "filter", "env", "lfo",
+  "fx", "macros"); wire macros with `macros={"1": "Filter 1 Freq"}`; start from a sound with
+  `live_plugin_preset_files` -> `preset_file=`. Expose **first**, then design: re-exposing
+  restarts the sound. Other VST3s: `live_plugin_param_map(plugin=...)` once (not for RC-20 and
+  ShaperBox: their maps ship). Audio Units expose nothing this way - prefer VST3; for AU/VST2
+  ask the user to use the device's **Configure** button (`live_plugin_configure` waits).
+- Value formats differ per plug-in: Valhalla, Neoverb and RC-20 take display text ("6000 Hz",
+  "30%"); iZotope often shows bare numbers - send `"-3"`, not `"-3 dB"`; ShaperBox takes only
+  0..1 (`normalized=true`). Full table: [PLUGINS.md](https://github.com/Vilenchik/ableton-mcp-darklive/blob/main/docs/PLUGINS.md).
 - Plain plug-in load (no control needed): `live_browser_load("Serum 2", category="plugin",
   plugin_format="vst3", editor_open=false)`.
 - Racks: `live_rack_macros` (read + set macros), `live_drumrack_overview`, `live_drumrack_set_pad`,
@@ -207,18 +215,11 @@ a failure stay; next-tick state such as the playhead reads stale inside the batc
 
 ## 6. Splice
 
-DarkLive does not search Splice itself; the official Splice MCP (a separate server, usually named
-`splice`) does. If its tools are missing, call `live_splice_setup_info` and relay the steps.
-1. Search with the Splice tools (key, BPM, genre, instrument, loop vs one-shot); present a few
-   options before downloading - **downloads cost the user's Splice credits** (max 100 / 24 h).
-2. After downloading with the Splice MCP: `live_splice_import_downloaded(files=[<paths Splice
-   reported>], track=..., mode="session"|"arrangement"|"simpler"|"drum_rack")` (files are sent to
-   the Live machine automatically in LAN mode). Without paths use `newest=N,
-   max_age_minutes=10`. `live_splice_watch_folder` is only for downloads the user makes by hand
-   in the Splice app/browser.
-3. Tidy up: `live_clip_set` (warp, gain, name), match tempo (`warping=true`), transpose with
-   `pitch_coarse` if the key differs, fix hits with `live_clip_warp`. One-shots: `mode="simpler"`
-   or onto a pad (`mode="drum_rack"`, `note=`).
+DarkLive does not search Splice; the official Splice MCP does (if its tools are missing:
+`live_splice_setup_info`). Search there and present a few options first - **downloads cost the
+user's credits**. Then `live_splice_import_downloaded(files=[<paths Splice reported>], track=...,
+mode="session"|"arrangement"|"simpler"|"drum_rack")` and match tempo/key with `live_clip_set`
+(`warping=true`, `pitch_coarse`). `live_splice_watch_folder` only for downloads made by hand.
 
 ## 7. Safety and etiquette
 
@@ -234,7 +235,7 @@ DarkLive does not search Splice itself; the official Splice MCP (a separate serv
 - Undo is available: `live_transport_undo(steps=n)` (check the returned names; the user's own
   edits are on the same stack).
 - **Not possible through Live's API**: saving the set, exporting files (bounce with
-  `live_record_resample` instead), freeze/flatten, grouping or moving tracks, drawing arrangement
+  `live_record_resample` instead), freeze/flatten, creating groups or moving tracks, drawing arrangement
   automation lanes (record them with `live_automation_record`), menu commands, preferences. Say
   so plainly and ask the user to do it (e.g. "press Cmd/Ctrl+S to save"); remind them to save
   after substantial work.
@@ -246,7 +247,7 @@ DarkLive does not search Splice itself; the official Splice MCP (a separate serv
   button; A/B slot: `save_to_compare_slot`); Sampler zones/samples (use Simpler:
   `live_sample_import(mode="simpler")`); the Drum Sampler's sample (hot-swap the pad with a
   sample: `live_browser_hotswap(drum_pad=...)` puts a Simpler there). Details:
-  `docs/LIVE_API_NOTES.md` §12.
+  [LIVE_API_NOTES.md §12](https://github.com/Vilenchik/ableton-mcp-darklive/blob/main/docs/LIVE_API_NOTES.md).
 - `live_lom_*` and `live_eval_python` are escape hatches for things no curated tool covers
   (`live_commands` lists what the installed Remote Script supports; `live_command_call` runs such
   a bridge command directly). Use `live_lom_describe` to explore first; `live_eval_python` only
