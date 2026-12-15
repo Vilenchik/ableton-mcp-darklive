@@ -4,7 +4,7 @@
 
 ### Make music in Ableton Live 12 by talking to Claude
 
-An MCP server that gives Claude real hands inside Live: tracks, clips, MIDI, drums, chords,
+An MCP server that gives Claude (or any MCP client: Codex, Gemini CLI, Cursor, VS Code …) real hands inside Live: tracks, clips, MIDI, drums, chords,
 devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
@@ -98,6 +98,36 @@ Restart Claude Desktop or open a new Claude Code session and ask *"run live_stat
 Upload skill →** `~/.darklive/darklive-skill.zip`. Claude Code picks it up automatically.
 Re-run the installer after `git pull` to update: it keeps your token and settings.
 More flags and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
+
+## Other AI apps
+
+DarkLive is a standard MCP server over stdio, so any MCP client can use it. The installer
+configures Claude; for other apps point them at the installed server:
+
+- macOS: `~/.darklive/venv/bin/darklive-mcp`
+- Windows: `%USERPROFILE%\.darklive\venv\Scripts\darklive-mcp.exe`
+
+It reads the token from `~/.darklive/config.json`, so no arguments are needed.
+
+| App | How to add it |
+|---|---|
+| OpenAI Codex CLI | `codex mcp add darklive -- <path>` or in `~/.codex/config.toml`: `[mcp_servers.darklive]` `command = "<path>"` |
+| Gemini CLI | `gemini mcp add darklive <path>` or `"mcpServers"` in `~/.gemini/settings.json` |
+| Cursor | `"mcpServers"` in `~/.cursor/mcp.json` |
+| VS Code (Copilot agent mode) | `"servers"` in `.vscode/mcp.json` (`"type": "stdio"`) |
+| Windsurf | `"mcpServers"` in `~/.codeium/windsurf/mcp_config.json` |
+| Cline, Zed, Continue, LM Studio and others | their MCP settings, same command |
+
+The JSON form for apps that use `mcpServers`:
+
+```json
+{ "mcpServers": { "darklive": { "command": "<path>" } } }
+```
+
+The workflow guide that Claude gets as a skill is also served as MCP resources
+(`darklive://skill`, `darklive://production`) and the prompt `darklive_workflow`, so other
+clients can load it too. DarkLive is developed and tested with Claude; other clients work through
+the same protocol but have not been tested.
 
 ## What you can ask
 
@@ -285,9 +315,9 @@ controllers — so it runs in every edition.
 <details>
 <summary><b>Which AI apps can use it?</b></summary>
 
-Claude Code and Claude Desktop; the installer sets up both, including the skill. Any MCP client
-that starts a local (stdio) server works too: run `darklive-mcp`
-([mcp_server/README.md](mcp_server/README.md)).
+Claude Code and Claude Desktop are set up by the installer, including the skill. Codex, Gemini
+CLI, Cursor, VS Code, Windsurf and any other MCP client that starts a local (stdio) server work
+too — see [Other AI apps](#other-ai-apps).
 </details>
 
 <details>
