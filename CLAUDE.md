@@ -25,7 +25,7 @@ Open source (MIT). Overview: `README.md` (Russian: `README_RU.md`).
   12.4.6 (envelope dropped on tracks with devices) -- use automation.record, which presses
   Back to Arrangement first (tools/automation.py).
 - Git: branch `main` on GitHub (`Vilenchik/ableton-mcp-darklive`). Commit after a working change
-  with tests green; CI (`.github/workflows/tests.yml`) runs the suite on Windows and macOS.
+  with tests green; CI (`.github/workflows/tests.yml`) runs the suite on Windows and Linux.
 - Tests (Windows): `.venv\Scripts\python -m pytest -q tests` (fake `Live` package in
   `tests/live_stub`). Set up with `uv venv -p 3.11 .venv` and
   `uv pip install -p .venv -e ".\mcp_server[dev]"`.
