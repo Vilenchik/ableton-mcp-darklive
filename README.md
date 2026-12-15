@@ -31,10 +31,6 @@
 > out all seven sections in one call and adds the locators.*
 > [See every call →](examples/05-song-structure.md)
 
-![Ableton Live's Arrangement View with the song Claude built: Drums, Bass and Pad across seven sections with locators, and the pad's EQ Eight low cut below](docs/images/live-arrangement.png)
-
-<sub>Ableton Live 12.4.5 with the song from examples 1, 5 and 6, built through DarkLive alone.</sub>
-
 DarkLive connects Claude (Claude Code, Claude Desktop or any MCP client) to a running
 Ableton Live: transport, tracks, clips, MIDI notes, audio clips and samples, built-in devices,
 third-party VST/AU plug-in parameters, the browser (instruments, effects, drum kits, presets,

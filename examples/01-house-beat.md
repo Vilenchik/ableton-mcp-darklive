@@ -119,8 +119,6 @@ live_scene_fire(scene="Groove")
 
 ## What you get
 
-![The beat in Live's Session View: Drums, Bass and Pad with 8-bar clips in the scene Groove, the drum pattern open in the clip editor](../docs/images/example-01-session.png)
-
 Three new tracks, each with an 8-bar clip in the scene *Groove*: **Drums** (909 Core Kit),
 **Bass** (Hip-Hop Sub Bass) and **Pad** (Warm Analog Pad), at −6, −9 and −15 dB, with the pad
 sent to the reverb return. Every step is one undo step in Live, so Cmd/Ctrl+Z walks it back.

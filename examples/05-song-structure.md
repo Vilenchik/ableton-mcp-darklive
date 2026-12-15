@@ -116,14 +116,8 @@ structure at a glance:
 
 ## What you get
 
-![The song in Live's Arrangement View with seven sections and their locators](../docs/images/live-arrangement.png)
-
 A 64-bar, two-minute arrangement with locators you can jump between (`live_cue_jump`), and the
-scenes still in the Session View for jamming:
-
-![The Session View with the scenes Intro, Build, Drop and Break, and the clap roll in the clip editor](../docs/images/live-session.png)
-
-(The EQ Eight under the pad in the first screenshot comes from [example 6](06-mix-check.md).)
+scenes still in the Session View for jamming.
 
 **One Live limitation to know:** clip envelopes on tracks *with an instrument* are not copied
 to the arrangement (Live 12.4.5), so the sweep plays in the Session View only. For the
