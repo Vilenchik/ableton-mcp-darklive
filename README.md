@@ -7,7 +7,6 @@
 An MCP server that gives Claude real hands inside Live: tracks, clips, MIDI, drums, chords,
 devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
-[![CI](https://github.com/Vilenchik/ableton-mcp-darklive/actions/workflows/tests.yml/badge.svg)](https://github.com/Vilenchik/ableton-mcp-darklive/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![Ableton Live 12](https://img.shields.io/badge/Ableton%20Live-12-orange)](https://www.ableton.com/live/)
