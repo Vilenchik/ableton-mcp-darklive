@@ -138,11 +138,17 @@ _KICK_PADS = ("kick", "bass drum", "bd")
 
 
 def _pad_parts(option):
-    """``("<pad>", "<tap>")`` of a Drum Rack pad channel ("Kit | Bass Drum | Post FX"), else None."""
+    """``("<pad>", "<tap>", depth)`` of a Drum Rack pad channel, else None.
+
+    Live lists a top-level pad as ``"Kit | Bass Drum | Post FX"`` (depth 3) and, for every
+    device chain inside it, deeper channels such as
+    ``"Kit | Bass Drum | Bass Drum | Bass Drum 808 | Post FX"``; the pad name is the last
+    name before the tap.
+    """
     parts = [part.strip() for part in _name(option).split("|")]
     if len(parts) < 3:
         return None
-    return parts[-2].lower(), parts[-1].lower()
+    return parts[-2].lower(), parts[-1].lower(), len(parts)
 
 
 def match_pad_channel(options, wanted, what):
@@ -168,14 +174,19 @@ def match_pad_channel(options, wanted, what):
         return None
     entries = [(o, _pad_parts(o)) for o in options]
     entries = [(o, parts) for o, parts in entries if parts and parts[1].startswith(tap)]
-    for test in (lambda pad: pad in pads, lambda pad: any(p in pad for p in pads)):
-        hits = [o for o, (pad, _tap) in entries if test(pad)]
-        if len(hits) == 1:
-            return hits[0]
-        if len(hits) > 1:
-            raise BridgeError("bad_args", "%s %r is ambiguous: %s"
-                              % (what, wanted, ", ".join(repr(_name(h)) for h in hits)))
-    pad_channels = [_name(o) for o in options if _pad_parts(o)]
+    # top-level pads first: the chains inside a pad repeat its name ("Snare Drum 808")
+    top = [(o, parts) for o, parts in entries if parts[2] == 3]
+    nested = [(o, parts) for o, parts in entries if parts[2] > 3]
+    for group in (top, nested):
+        for test in (lambda pad: pad in pads, lambda pad: any(p in pad for p in pads)):
+            hits = [o for o, (pad, _tap, _depth) in group if test(pad)]
+            if len(hits) == 1:
+                return hits[0]
+            if len(hits) > 1:
+                raise BridgeError("bad_args", "%s %r is ambiguous: %s"
+                                  % (what, wanted, ", ".join(repr(_name(h)) for h in hits)))
+    pad_channels = [_name(o) for o, parts in top] or [_name(o) for o in options
+                                                       if _pad_parts(o)]
     raise BridgeError("not_found", "no Drum Rack pad channel matching %r (pad channels: %s)"
                       % (wanted, ", ".join(repr(n) for n in pad_channels) or
                          "none — is the source a Drum Rack track?"))

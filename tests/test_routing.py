@@ -347,11 +347,23 @@ class _Option:
         self.display_name = name
 
 
-_PAD_CHANNELS = [_Option(n) for n in (
-    "Pre FX", "Post FX", "Post Mixer",
-    "808 Core Kit | Bass Drum | Pre FX", "808 Core Kit | Bass Drum | Post FX",
-    "808 Core Kit | Snare | Pre FX", "808 Core Kit | Snare | Post FX",
-    "808 Core Kit | Snare 2 | Post FX")]
+def _kit_channels():
+    """Compressor side-chain channels as Live 12.4.6 lists them for a track with 808 Core Kit:
+    every pad, the device chains inside it, and the kit's return chains."""
+    names = ["Pre FX", "Post FX", "Post Mixer"]
+    for pad, inner in (("Bass Drum", "Bass Drum 808"), ("Snare Drum", "Snare Drum 808"),
+                       ("Hand Clap", "Clap 808"), ("Closed Hi Hat", "Closed Hi Hat 808")):
+        for tap in ("Pre FX", "Post FX", "Post Mixer"):
+            names.append("808 Core Kit | %s | %s" % (pad, tap))
+        for tap in ("Pre FX", "Post FX", "Post Mixer"):
+            names.append("808 Core Kit | %s | %s | %s | %s" % (pad, pad, inner, tap))
+    names += ["808 Core Kit | a Mix Bus | Post FX",
+              "808 Core Kit | a Mix Bus | Audio Effect Rack | Channel EQ | Limiter | Post FX",
+              "808 Core Kit | Snare 2 | Post FX"]
+    return [_Option(n) for n in names]
+
+
+_PAD_CHANNELS = _kit_channels()
 
 
 def _pick(wanted):
@@ -363,7 +375,13 @@ def test_pad_channel_shortcuts():
     assert _pick("pad:bass drum | pre fx") == "808 Core Kit | Bass Drum | Pre FX"
     assert _pick("kick") == "808 Core Kit | Bass Drum | Post FX"
     assert _pick("BD") == "808 Core Kit | Bass Drum | Post FX"
-    assert _pick("pad:Snare") == "808 Core Kit | Snare | Post FX"  # exact pad beats "Snare 2"
+    # the top-level pad wins over the chains inside it ("Snare Drum 808")
+    assert _pick("pad:Snare Drum") == "808 Core Kit | Snare Drum | Post FX"
+    assert _pick("pad:Clap") == "808 Core Kit | Hand Clap | Post FX"
+    assert _pick("pad:Clap 808") == "808 Core Kit | Hand Clap | Hand Clap | Clap 808 | Post FX"
+    with pytest.raises(BridgeError) as two:  # "Snare Drum" and "Snare 2"
+        _pick("pad:Snare")
+    assert two.value.type == "bad_args"
     assert _pick("Post FX") == "Post FX"  # plain channels unchanged
 
 
