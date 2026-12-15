@@ -1507,12 +1507,9 @@ def test_docs_put_the_udp_rule_on_the_claude_machine():
     assert "-Protocol UDP" not in live_part and "-Protocol TCP -LocalPort 9879" in live_part
     assert "-Protocol UDP -LocalPort 9889" in firewall[len(live_part):]
     assert "The Claude side only makes outgoing connections" not in install_doc
-    for rel in ("README.md", "docs/INSTALL.md", "docs/NETWORK.md", "docs/TROUBLESHOOTING.md"):
+    for rel in ("docs/INSTALL.md", "docs/NETWORK.md", "docs/TROUBLESHOOTING.md"):
         text = (REPO / rel).read_text(encoding="utf-8")
         assert "Local Network" in text, rel
-    readme = (REPO / "README.md").read_text(encoding="utf-8")
-    assert "UDP 9889 for discovery) in\nthe firewall on the Live machine" not in readme
-    assert "the **Claude** machine needs incoming UDP 9889" in readme
 
 
 def test_live_dev_sync_includes_owned_helpers_and_data_files():

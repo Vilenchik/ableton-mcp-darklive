@@ -13,7 +13,6 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
 [**Quick start**](#quick-start) ·
 [**Tool reference**](docs/TOOLS.md) ·
-[**FAQ**](#faq) ·
 [**По-русски**](README_RU.md)
 
 </div>
@@ -43,7 +42,7 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 - **Analysis** — theory check for MIDI; LUFS, spectrum and stereo of a bounce, against a reference.
 - **Arrangement automation** — recorded into Arrangement lanes in real time.
 - **Safe** — one undo step per change, delete needs confirmation, token-protected.
-- **Two computers and Splice** — Live and the AI app on different machines; samples via Splice's MCP.
+- **Two computers and Splice** — Live and the AI app on different machines ([network](docs/NETWORK.md)); samples via Splice's MCP.
 
 ## Quick start
 
@@ -209,227 +208,42 @@ Technical details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [PROTOCOL.md](docs
 
 ## Tools
 
-186 tools named `live_<area>_<verb>`. Full reference with every argument:
-[docs/TOOLS.md](docs/TOOLS.md) (generated from the code).
+186 tools. Full list with arguments: [docs/TOOLS.md](docs/TOOLS.md).
 
-<details>
-<summary><b>Tools by area</b></summary>
-
-<br>
-
-| Area | Examples | What you can do |
-|---|---|---|
-| Session & status | `live_status`, `live_set_snapshot`, `live_connect`, `live_discover` | Connection check, the whole set in one call, switch machines |
-| Transport | `live_transport_play/stop/set/set_loop/undo` | Tempo, signature, metronome, loop, quantization, scale, undo/redo |
-| Tracks & mixer | `live_tracks_create/set/delete/duplicate`, `live_mixer_set/set_many/master` | Create/rename/colour/arm tracks; volume/pan/sends in dB |
-| Routing & recording | `live_routing_route/set`, `live_record_session/arrangement/resample/capture_midi`, `live_mixer_meters` | Side-chain, buses, bounce/resample, record clips, capture MIDI, level meters |
-| Clips & notes | `live_clip_create/set/fire`, `live_clip_add_notes`, `live_clip_write_pattern/write_chords/write_arp`, `live_clip_transform_notes`, `live_clip_warp/convert`, `live_groove_pool` | Drum steps, chords and arps from symbols, quantize/humanize/transpose, warp markers, audio → MIDI |
-| Arrangement & locators | `live_arrangement_overview/from_scenes/duplicate_clip/resize_clip/copy_range`, `live_cue_layout/add`, `live_time_convert` | Session → arrangement, song sections, bars ↔ beats |
-| Scenes | `live_scene_create/fire/set/capture` | Scene tempo/signature, launch, capture |
-| Devices & racks | `live_device_insert/set_parameter/set_parameters/randomize`, `live_chain_apply`, `live_rack_macros`, `live_drumrack_overview`, `live_simpler_*` | Any parameter by name and display text ("-12 dB", "1/8"), whole effect chains, macros, drum pads, Simpler |
-| Plug-ins | `live_plugin_expose/param_map/preset_files`, `live_plugin_list/presets/set/parameters` | VST3 plug-ins fully controllable without Configure |
-| Browser | `live_browser_search/load/hotswap/preview` | Load anything from Live's browser by name |
-| Samples & Splice | `live_sample_import/upload/list`, `live_drumrack_set_pad/convert`, `live_splice_import_downloaded` | Files into slots, the arrangement, Simpler or drum pads |
-| Automation | `live_automation_write/shape/get/copy/clear/state`, `live_automation_record` | Clip envelopes and LFO shapes; arrangement automation recorded in real time |
-| Composition | `live_compose_euclid/process`, `live_harmony_explore`, `live_motif_find/transform`, `live_midi_import/export` | Euclidean rhythms, phase/additive processes, neo-Riemannian harmony, motifs, `.mid` files |
-| Analysis | `live_theory_analyze`, `live_audio_analyze` | Key, chords, clashes; LUFS, spectrum, stereo, tempo, key, energy curve, reference comparison |
-| View | `live_view_select/show/navigate/selection` | Show what Claude works on, follow your selection |
-| Escape hatches | `live_lom_get/set/call/describe/children`, `live_eval_python`, `live_commands`, `live_command_call`, `live_command_batch`, `live_dialog_get/press` | Anything in the Live Object Model; many commands as one undo step; Live's dialogs |
-
-The same argument forms work everywhere: `track` = index, name, return letter (`"A"`),
-`"master"`, `"selected"` or a LOM path; `slot` = scene index or name; positions are beats or
-`"17.1.1"` (bars.beats.sixteenths); colours are a palette index, `"#RRGGBB"` or a name.
-
-</details>
-
-<details>
-<summary><b>The Claude skill</b></summary>
-
-<br>
-
-A production workflow for Claude ships in [.claude/skills/darklive/SKILL.md](.claude/skills/darklive/SKILL.md),
-the musical side (song structure, energy, build-ups, transitions, effect chains, mix targets) in
-[PRODUCTION.md](.claude/skills/darklive/PRODUCTION.md). The installer copies it to
-`~/.claude/skills/darklive` and packs `~/.darklive/darklive-skill.zip` for Claude Desktop
-(`--no-skill` skips that). Other MCP clients read the same text as the resources
-`darklive://skill` and `darklive://production`. Fewer tools in context: `--toolsets core`
-([details](docs/INSTALL.md#fewer-tools-toolsets)).
-
-</details>
+| Area | What the AI can do |
+|---|---|
+| Transport | tempo, signature, loop, scale, play, stop, undo |
+| Tracks & mixer | create, name, colour, volume, pan and sends in dB |
+| Clips & notes | drum patterns, chords, arpeggios, basslines, quantize, humanize, transpose |
+| Devices | load from the browser, set any parameter by name ("-12 dB", "800 Hz"), effect chains, racks, drum pads |
+| Plug-ins | full control of VST3 plug-ins — see below |
+| Arrangement | scenes to arrangement, sections, locators, copy and move clips |
+| Automation | clip envelopes and LFO shapes; Arrangement automation recorded in real time |
+| Routing & recording | side-chain, buses, record clips, bounce/resample |
+| Analysis | key and chord clashes in MIDI; loudness, spectrum and stereo of audio |
+| Anything else | direct access to the Live Object Model, batches of commands |
 
 ## Plug-ins
 
-Live shows **none** of a big plug-in's parameters after loading (Serum 2: 0 of 2623) — only what
-its *Configure* list holds, and Live's API cannot add to it. DarkLive writes a rack preset that
-lists the wanted VST3 parameters and loads the plug-in inside it. No clicks.
+Live hides the parameters of big plug-ins until you add them by hand with *Configure*.
+DarkLive does it for you: `live_plugin_expose` loads the plug-in with the parameters you need,
+then they are set like any other (`"Filter 1 Freq": "800 Hz"`).
 
-```text
-live_plugin_expose(plugin="Serum 2", parameters=["sound_design"], new_track=true)
-live_device_set_parameters(values={"Filter 1 Freq": "800 Hz", "Env 1 Attack": "20 ms"})
-```
-
-| Works directly | Through `live_plugin_expose` |
+| Works right away | Through `live_plugin_expose` |
 |---|---|
-| Valhalla (all), iZotope Neoverb & Relay, every Live device | Serum 2, FabFilter Pro-Q 4, iZotope Ozone 12 / Neutron 5 / Trash + 31 single modules, Glitch 2, RC-20 Retro Color v2, ShaperBox 3 |
+| Valhalla, iZotope Neoverb and Relay, all Live devices | Serum 2, FabFilter Pro-Q 4, iZotope Ozone 12, Neutron 5, Trash, Glitch 2, RC-20 Retro Color v2, ShaperBox 3 |
 
-Any other VST3: `live_plugin_param_map(plugin=...)` once, then expose. Up to 128 parameters per
-rack; AU and VST2 need Live's *Configure* button.
-Details: [PLUGINS.md](docs/PLUGINS.md) · [PLUGIN_RACKS.md](docs/PLUGIN_RACKS.md).
-
-## Two computers
-
-<details>
-<summary><b>Live on one machine, Claude on another (Mac ↔ Windows)</b></summary>
-
-<br>
-
-```bash
-# on the computer that runs Live — listen on the LAN, prints the token and this machine's IP
-python installers/install.py --network
-
-# on the computer that runs Claude
-python installers/install.py --pair 192.168.1.20 --token <token printed above>
-```
-
-At runtime Claude finds Live with `live_discover` (UDP beacon) and switches with
-`live_connect(host, port, token, persist=true)`. Firewall: the **Live** machine needs incoming
-TCP 9879; the **Claude** machine needs incoming UDP 9889 only for `live_discover` (the beacon
-travels from Live to Claude). On macOS 15+ allow Claude (or your terminal) and Live under
-*Privacy & Security → Local Network*, otherwise connecting fails with "No route to host".
-`install.py --local` makes a machine standalone again.
-
-No git on the second computer? `python installers/bundle.py` packs the folder into
-`dist/DarkLive-<version>.zip` ([details](docs/INSTALL.md#getting-darklive-onto-the-other-computer)).
-Everything else: [docs/NETWORK.md](docs/NETWORK.md).
-
-</details>
-
-## Splice
-
-<details>
-<summary><b>Samples from Splice in the same conversation</b></summary>
-
-<br>
-
-DarkLive does not reimplement Splice: the installer registers Splice's official remote MCP
-(`https://mcp.splice.com/mcp`) next to DarkLive (`--no-splice` skips it). Claude searches and
-downloads with the Splice tools (search is free; downloads need a paid plan, 100 per 24 h), then
-`live_splice_import_downloaded` puts the files into a slot, the arrangement, Simpler or a Drum
-Rack pad — also on another computer. `live_splice_watch_folder` picks up downloads you make by
-hand; `live_splice_setup_info` explains the setup from inside Claude.
-
-</details>
+Other VST3 plug-ins: map them once with `live_plugin_param_map`. Details: [docs/PLUGINS.md](docs/PLUGINS.md).
 
 ## Limitations
 
-These are limits of Live's Python API, not of DarkLive. Alternatives:
-[LIVE_API_NOTES.md](docs/LIVE_API_NOTES.md).
+Live's API does not allow some things, so DarkLive cannot do them either:
 
-- **No** saving the set, audio export, freeze/flatten, creating groups, menu commands or
-  preferences. Bounce a section or a track in real time with `live_record_resample`.
-- **Racks:** no macro mapping, no deleting or reordering chains, no key/velocity zones, no saving
-  presets; Sampler zones and the Drum Sampler's sample are out of reach.
-- **Arrangement automation** is recorded in real time (`live_automation_record`); the lanes
-  cannot be read back.
-- **Plug-ins** expose at most 128 parameters at a time; AU / VST2 need *Configure* once.
-- `live_device_insert` needs Live 12.3+; older 12.x versions load devices through the browser.
-- Claude cannot hear: it reads meters, notes and parameters and measures bounces with
-  `live_audio_analyze`.
+- save the set, export audio, freeze or flatten — a section can be bounced to a track in real time
+  with `live_record_resample`;
+- create track groups, map rack macros, use follow actions;
+- read Arrangement automation back — it can only be recorded;
+- expose more than 128 plug-in parameters at once; AU and VST2 plug-ins need *Configure* by hand.
 
-## FAQ
-
-<details>
-<summary><b>Which Live versions and editions work?</b></summary>
-
-Live 12, every edition (Intro, Standard, Suite). Verified on Live 12.4.5 Suite (macOS) and
-12.4.6 Suite (Windows). Some example presets are Suite content; other editions use their own.
-Live 11 is not supported: the Remote Script targets the Python 3.11 that Live 12 embeds.
-</details>
-
-<details>
-<summary><b>Do I need Max for Live?</b></summary>
-
-No. DarkLive is a MIDI Remote Script — the same kind of script that drives Push and other
-controllers — so it runs in every edition.
-</details>
-
-<details>
-<summary><b>Which AI apps can use it?</b></summary>
-
-Claude Code and Claude Desktop are set up by the installer, including the skill. Codex, Gemini
-CLI, Cursor, VS Code, Windsurf and any other MCP client that starts a local (stdio) server work
-too — see [Quick start, step 3](#3-connect-your-ai-app).
-</details>
-
-<details>
-<summary><b>Can Claude hear my music?</b></summary>
-
-Not directly. It reads what Live knows (notes, devices, parameters, levels), checks harmony with
-`live_theory_analyze` and measures bounced audio with `live_audio_analyze`. Your ears still have
-the final say.
-</details>
-
-<details>
-<summary><b>Will it mess up my set?</b></summary>
-
-Every change is one undo step (Cmd/Ctrl+Z). Delete tools only show what they would remove until
-you confirm, and the skill tells Claude to ask before overwriting your material. Work on a copy
-of an important set anyway, and save it yourself — Live's API cannot save.
-</details>
-
-<details>
-<summary><b>Is it safe to run?</b></summary>
-
-By default Live only accepts connections from the same computer, with a random token. LAN mode
-is opt-in and still needs the token. Python-in-Live (`live_eval_python`) is off unless you
-install with `--allow-eval`, and `"read_only": true` in the Remote Script's `config.json`
-refuses every change.
-</details>
-
-<details>
-<summary><b>Is it free?</b></summary>
-
-DarkLive is free and open source (MIT). You need Ableton Live 12 and a Claude plan; Splice is
-optional (search is free, downloads use your credits).
-</details>
-
-<details>
-<summary><b>How does it compare with other Ableton MCP servers?</b></summary>
-
-Beyond transport, tracks, clips and notes, DarkLive covers the browser, devices and racks,
-third-party plug-in parameters without *Configure*, automation in clips and the arrangement,
-song structure, routing and side-chains, resampling, theory and audio analysis, Splice,
-two-computer setups and direct access to the Live Object Model.
-</details>
-
-<details>
-<summary><b>Something does not work</b></summary>
-
-Script not listed in Live, port in use, token mismatch, firewall, timeouts, missing plug-in
-parameters, where `Log.txt` lives: [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
-`python tests/integration_check.py` checks a real Live end to end and cleans up after itself.
-</details>
-
-## Development
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -e "mcp_server[dev]"
-.venv/bin/python -m pytest -q tests      # simulated Live in tests/live_stub — no Ableton needed
-```
-
-- Handlers (`remote_script/DarkLive/handlers/*.py`) and tools (`mcp_server/darklive_mcp/tools/*.py`)
-  are auto-discovered: add a file, never edit a registry.
-- The Remote Script is standard-library only and Python 3.11 compatible; shared argument parsing
-  lives in `remote_script/DarkLive/resolve.py`.
-- After changing a tool, regenerate the reference: `.venv/bin/python installers/gen_tools_doc.py`.
-
-**Contributing:** issues and pull requests are welcome. Run the tests before sending a change and
-include the Live version and OS in bug reports (`live_status` prints both).
-
-## License
-
-[MIT](LICENSE) © 2026 [Vilenchik](https://github.com/Vilenchik)
-
-<sub>DarkLive is an independent project, not affiliated with or endorsed by Ableton, Anthropic,
-Splice or any plug-in maker. Ableton and Live are trademarks of Ableton AG; other product names
-belong to their owners.</sub>
+The AI cannot hear the music: it works from notes, parameters, meters and audio analysis, so the
+final judgement is yours. More: [docs/LIVE_API_NOTES.md](docs/LIVE_API_NOTES.md).
