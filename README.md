@@ -188,25 +188,24 @@ Write the way you would brief a producer. Claude picks the tools; every step is 
 
 ```mermaid
 flowchart LR
-    C["Claude<br/>Code · Desktop · any MCP client"]
-    M["darklive-mcp<br/>MCP server · Python 3.10+<br/>186 tools"]
-    R["DarkLive Remote Script<br/>inside Ableton Live 12<br/>runs on Live's main thread"]
-    S["Splice MCP<br/>(official, optional)"]
-    C -- "stdio (MCP)" --> M
-    M -- "TCP JSON · :9879 · token" --> R
-    R -. "UDP discovery · :9889" .-> M
-    C -. "remote MCP" .-> S
+    A["You<br/>write a request"] --> B["AI app<br/>Claude, Codex, Cursor …"]
+    B -- "MCP" --> C["DarkLive server<br/>on your computer"]
+    C -- "local connection<br/>with a token" --> D["DarkLive script<br/>inside Ableton Live"]
+    D --> E["Your Live set<br/>tracks, clips, devices"]
 ```
 
-1. **Remote Script** (`remote_script/DarkLive`) — a MIDI control surface script, the same kind
-   that drives Push. Standard library only. It runs a small TCP server and executes every command
-   on Live's main thread against the Live Object Model; every change is one undo step.
-2. **MCP server** (`mcp_server`, package `darklive-mcp`) — curated, validated tools for Claude.
-   Reconnects on its own and finds Live on the LAN.
-3. **Installer** (`installers/`) — sets up both sides, the token, Claude's config and the skill.
+DarkLive has two parts:
 
-Design and wire protocol: [ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
-[PROTOCOL.md](docs/PROTOCOL.md).
+- **A script inside Live** (`remote_script/`). Live loads it like the script for a MIDI
+  controller. It carries out commands in your set: create a track, write notes, turn a knob.
+- **An MCP server** (`mcp_server/`). It gives your AI app 186 tools such as `live_tracks_create` or
+  `live_clip_write_chords` and passes each call to the script in Live.
+
+Example: you ask for *"a pad playing Am–F–C–G"*. The AI app calls `live_browser_load` to load a
+pad, then `live_clip_write_chords` with the chords. The script does it in Live, each call is one
+undo step, and the app reports back what changed.
+
+Technical details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Tools
 
