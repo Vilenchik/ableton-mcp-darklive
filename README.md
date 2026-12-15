@@ -47,99 +47,142 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
 ## Quick start
 
-**You need:** Ableton Live 12 (any edition), Python 3.10+ ([python.org](https://www.python.org/downloads/),
-or let the installer fetch it with [uv](https://docs.astral.sh/uv/) and `--uv`), and Claude
-Desktop and/or Claude Code. Node.js (`npx`) only for Splice in Claude Desktop.
+You need **Ableton Live 12** (any edition), **Python 3.10+** ([python.org](https://www.python.org/downloads/))
+and **git** ([git-scm.com](https://git-scm.com/downloads)), plus an AI app with MCP support.
 
-**1. Install**
-
-<table>
-<tr><th>macOS</th><th>Windows (PowerShell)</th></tr>
-<tr>
-<td>
+### 1. Download
 
 ```bash
 git clone https://github.com/Vilenchik/ableton-mcp-darklive.git DarkLive
 cd DarkLive
+```
+
+No git? **Code → Download ZIP** on this page, unzip it into a folder you keep and open a terminal
+in it.
+
+### 2. Run the installer
+
+macOS:
+
+```bash
 ./installers/install.sh
 ```
 
-</td>
-<td>
+Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/Vilenchik/ableton-mcp-darklive.git DarkLive
-cd DarkLive
 powershell -ExecutionPolicy Bypass -File installers\install.ps1
 ```
 
-</td>
-</tr>
-</table>
+It copies the Remote Script into Live's User Library, writes a config with a random token,
+installs the MCP server into `~/.darklive/venv` and registers it with Claude Desktop and Claude
+Code. No Python 3.10+? Add `--uv` and the installer fetches it with [uv](https://docs.astral.sh/uv/).
+`--dry-run` shows every step without changing anything. To update later: `git pull`, then run
+the installer again (it keeps your token and settings).
 
-The installer copies the Remote Script into Live's User Library, writes a config with a random
-token, installs the MCP server, registers it (and Splice) with Claude and installs the DarkLive
-skill. `--dry-run` shows every step without writing anything.
+### 3. Connect your AI app
 
-**2. Turn it on in Live**
+**Claude Desktop / Claude Code** — already done. Restart Claude Desktop or open a new Claude Code
+session. In Claude Desktop also upload the skill: **Settings → Capabilities → Skills → Upload
+skill →** `~/.darklive/darklive-skill.zip`.
 
-Restart Live → **Preferences → Link, Tempo & MIDI → Control Surface → DarkLive** (Input/Output:
-None). The status bar says `DarkLive … ready on port 9879`.
-
-**3. Talk to it**
-
-Restart Claude Desktop or open a new Claude Code session and ask *"run live_status"*. Then try:
-
-> *Make a 4-bar house beat at 124 BPM with a 909 kit, a sub bass following Am–F–C–G and a pad
-> on the chords, then loop it.*
-
-**Claude Desktop:** upload the skill the installer built — **Settings → Capabilities → Skills →
-Upload skill →** `~/.darklive/darklive-skill.zip`. Claude Code picks it up automatically.
-Re-run the installer after `git pull` to update: it keeps your token and settings.
-More flags and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
-
-## Other AI apps
-
-DarkLive is a standard MCP server over stdio, so any MCP client can use it. The installer
-configures Claude; for other apps point them at the installed server:
+**Any other MCP client** — add the installed server to its MCP config. The command is
 
 - macOS: `~/.darklive/venv/bin/darklive-mcp`
 - Windows: `%USERPROFILE%\.darklive\venv\Scripts\darklive-mcp.exe`
 
-It reads the token from `~/.darklive/config.json`, so no arguments are needed.
+It needs no arguments (the token is read from `~/.darklive/config.json`).
 
-| App | How to add it |
+| App | Command or config file |
 |---|---|
-| OpenAI Codex CLI | `codex mcp add darklive -- <path>` or in `~/.codex/config.toml`: `[mcp_servers.darklive]` `command = "<path>"` |
-| Gemini CLI | `gemini mcp add darklive <path>` or `"mcpServers"` in `~/.gemini/settings.json` |
-| Cursor | `"mcpServers"` in `~/.cursor/mcp.json` |
-| VS Code (Copilot agent mode) | `"servers"` in `.vscode/mcp.json` (`"type": "stdio"`) |
-| Windsurf | `"mcpServers"` in `~/.codeium/windsurf/mcp_config.json` |
-| Cline, Zed, Continue, LM Studio and others | their MCP settings, same command |
-
-The JSON form for apps that use `mcpServers`:
+| OpenAI Codex CLI | `codex mcp add darklive -- <command>` |
+| Gemini CLI | `gemini mcp add darklive <command>` |
+| Cursor | `~/.cursor/mcp.json` |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` |
+| VS Code (Copilot agent mode) | `.vscode/mcp.json` — key `"servers"` instead of `"mcpServers"` |
+| Cline, Zed, Continue, LM Studio … | the app's MCP settings |
 
 ```json
-{ "mcpServers": { "darklive": { "command": "<path>" } } }
+{ "mcpServers": { "darklive": { "command": "<command>" } } }
 ```
 
-The workflow guide that Claude gets as a skill is also served as MCP resources
-(`darklive://skill`, `darklive://production`) and the prompt `darklive_workflow`, so other
-clients can load it too. DarkLive is developed and tested with Claude; other clients work through
-the same protocol but have not been tested.
+Then restart the app. Other clients can load the workflow guide Claude gets as a skill from the
+MCP resources `darklive://skill` and `darklive://production`. DarkLive is tested with Claude;
+other clients use the same protocol but are not tested.
+
+### 4. Turn it on in Ableton Live
+
+1. Restart Live.
+2. **Settings (Preferences) → Link, Tempo & MIDI → Control Surface** — pick **DarkLive** in a free
+   slot, Input and Output: **None**.
+3. The status bar shows `DarkLive … ready on port 9879`.
+
+### 5. Check
+
+Ask your AI app: *"run live_status"*. It should answer with your Live version. Then try:
+
+> *Make a 4-bar house beat at 124 BPM with a 909 kit, a sub bass following Am–F–C–G and a pad
+> on the chords, then loop it.*
+
+Problems: [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). All flags and manual setup:
+[INSTALL.md](docs/INSTALL.md).
+
+### Or let an AI agent install it
+
+Paste this into an agent that can run commands (Claude Code, Codex CLI, Gemini CLI, Cursor):
+
+```text
+Install DarkLive, the MCP server for Ableton Live 12, on this computer.
+1. Clone https://github.com/Vilenchik/ableton-mcp-darklive.git into a folder named DarkLive in
+   my home directory (if it already exists, run git pull there instead).
+2. Run the installer for this OS from that folder: ./installers/install.sh on macOS,
+   powershell -ExecutionPolicy Bypass -File installers\install.ps1 on Windows.
+   If it says Python 3.10+ is missing, run it again with --uv.
+3. If you are not Claude, add the installed server to your own MCP config under the name
+   "darklive": ~/.darklive/venv/bin/darklive-mcp on macOS,
+   %USERPROFILE%\.darklive\venv\Scripts\darklive-mcp.exe on Windows, no arguments.
+4. Show me the installer's summary, then tell me what is left to do by hand: restart the app,
+   and in Ableton Live pick DarkLive under Settings → Link, Tempo & MIDI → Control Surface.
+```
 
 ## What you can ask
 
-| You say | Claude does it with |
-|---|---|
-| *"Make an 8-bar house beat at 124 BPM with a 909 kit"* | drum patterns by pad name, presets from Live's browser, a bassline, chords, levels in dB |
-| *"Write a sad progression in D minor, a bassline and an arp, and check they fit"* | chords from symbols or Roman numerals, arpeggios, a theory check that finds clashes |
-| *"Load Serum 2 and design a dark Reese bass"* | 120 Serum 2 parameters without *Configure*, macros, LFO automation |
-| *"Find a hi-hat loop on Splice and put it on a new track"* | Splice's MCP server for search and download, DarkLive for import and warping |
-| *"Turn this loop into a full track with a build-up and a breakdown"* | scenes, a clap roll, a filter sweep, the arrangement in one call, locators |
-| *"Check my mix against my reference track"* | meters, a bounce, LUFS and spectrum comparison, EQ, side-chain, limiter |
-| *"Connect to Live on my Windows PC"* | LAN mode with a token, discovery, file upload to the Live machine |
-| *"Rename every clip after its track and scene"* | the whole Live Object Model, batches, Python inside Live |
+Write the way you would brief a producer. Claude picks the tools; every step is one undo in Live.
+
+**A beat from scratch**
+
+> Set 124 BPM in A minor. Make an 8-bar house groove: a 909 kit with four-on-the-floor kick,
+> off-beat open hats and a clap on 2 and 4, an off-beat sub bass on Am–F–C–G and a warm pad
+> playing the chords with smooth voice leading. Name every track and clip, put everything in a
+> scene called "Groove" and set sensible levels: kick around -6 dB, the rest below it.
+
+**Sound design in Serum 2**
+
+> Load Serum 2 on a new track called "Reese" and build a dark Reese bass from the init patch:
+> two detuned saws an octave apart, a sine sub, a 24 dB low-pass around 600 Hz. Put the filter
+> cutoff on macro 1 and the detune on macro 2. Write a 4-bar bassline in E Phrygian and add a slow
+> filter wobble, one cycle every 2 bars.
+
+**From loop to full track**
+
+> Turn this loop into a 3-minute arrangement: 16-bar intro with only drums and a filtered pad, an
+> 8-bar build with a clap roll and a high-pass sweep on the master, a 32-bar drop, a 16-bar
+> breakdown without drums, a second build and drop, and an 8-bar outro. Add a locator for every
+> section and record the master filter automation into the Arrangement.
+
+**Effect chains and side-chain**
+
+> On the bass put a Saturator, an EQ Eight cutting below 30 Hz and a Compressor side-chained
+> from the kick with a fast release. On the pad: FabFilter Pro-Q 4 with a low cut at 200 Hz, then
+> ValhallaVintageVerb at 30 % mix. Create a return track with a ping-pong delay at 1/8 dotted and
+> send the lead to it at -12 dB.
+
+**Mix check against a reference**
+
+> Bounce the drop from bar 33 to bar 49 and analyse it: loudness, true peak, spectral balance and
+> stereo width. Compare it with ~/Music/reference.wav and tell me what differs most. Fix what is
+> clear — muddy low mids, a too-wide low end, a limiter ceiling above -1 dB — and bounce again to
+> show the difference.
 
 ## How it works
 
@@ -316,7 +359,7 @@ controllers — so it runs in every edition.
 
 Claude Code and Claude Desktop are set up by the installer, including the skill. Codex, Gemini
 CLI, Cursor, VS Code, Windsurf and any other MCP client that starts a local (stdio) server work
-too — see [Other AI apps](#other-ai-apps).
+too — see [Quick start, step 3](#3-connect-your-ai-app).
 </details>
 
 <details>
