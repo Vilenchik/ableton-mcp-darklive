@@ -46,103 +46,39 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
 ## Quick start
 
-You need **Ableton Live 12** (any edition), **Python 3.10+** ([python.org](https://www.python.org/downloads/))
-and **git** ([git-scm.com](https://git-scm.com/downloads)), plus an AI app with MCP support.
+You need Ableton Live 12, Python 3.10+ and git.
 
-### 1. Download
+**1. Install**
 
 ```bash
 git clone https://github.com/Vilenchik/ableton-mcp-darklive.git DarkLive
 cd DarkLive
-```
-
-No git? **Code → Download ZIP** on this page, unzip it into a folder you keep and open a terminal
-in it.
-
-### 2. Run the installer
-
-macOS:
-
-```bash
 ./installers/install.sh
+# Windows: powershell -ExecutionPolicy Bypass -File installers\install.ps1
 ```
 
-Windows (PowerShell):
+The installer puts DarkLive into Live and adds it to Claude Desktop and Claude Code by itself.
+Another AI app (Codex, Cursor, Gemini CLI …): [add the server to its MCP config](docs/INSTALL.md#other-mcp-clients).
 
-```powershell
-powershell -ExecutionPolicy Bypass -File installers\install.ps1
-```
+**2. Enable it in Live**
 
-It copies the Remote Script into Live's User Library, writes a config with a random token,
-installs the MCP server into `~/.darklive/venv` and registers it with Claude Desktop and Claude
-Code. No Python 3.10+? Add `--uv` and the installer fetches it with [uv](https://docs.astral.sh/uv/).
-`--dry-run` shows every step without changing anything. To update later: `git pull`, then run
-the installer again (it keeps your token and settings).
+Settings → Link, Tempo & MIDI → Control Surface → **DarkLive**.
 
-### 3. Connect your AI app
+**3. Check**
 
-**Claude Desktop / Claude Code** — already done. Restart Claude Desktop or open a new Claude Code
-session. In Claude Desktop also upload the skill: **Settings → Capabilities → Skills → Upload
-skill →** `~/.darklive/darklive-skill.zip`.
+Restart the AI app and ask: *"run live_status"*.
 
-**Any other MCP client** — add the installed server to its MCP config. The command is
-
-- macOS: `~/.darklive/venv/bin/darklive-mcp`
-- Windows: `%USERPROFILE%\.darklive\venv\Scripts\darklive-mcp.exe`
-
-It needs no arguments (the token is read from `~/.darklive/config.json`).
-
-| App | Command or config file |
-|---|---|
-| OpenAI Codex CLI | `codex mcp add darklive -- <command>` |
-| Gemini CLI | `gemini mcp add darklive <command>` |
-| Cursor | `~/.cursor/mcp.json` |
-| Windsurf | `~/.codeium/windsurf/mcp_config.json` |
-| VS Code (Copilot agent mode) | `.vscode/mcp.json` — key `"servers"` instead of `"mcpServers"` |
-| Cline, Zed, Continue, LM Studio … | the app's MCP settings |
-
-```json
-{ "mcpServers": { "darklive": { "command": "<command>" } } }
-```
-
-Then restart the app. Other clients can load the workflow guide Claude gets as a skill from the
-MCP resources `darklive://skill` and `darklive://production`. DarkLive is tested with Claude;
-other clients use the same protocol but are not tested.
-
-### 4. Turn it on in Ableton Live
-
-1. Restart Live.
-2. **Settings (Preferences) → Link, Tempo & MIDI → Control Surface** — pick **DarkLive** in a free
-   slot, Input and Output: **None**.
-3. The status bar shows `DarkLive … ready on port 9879`.
-
-### 5. Check
-
-Ask your AI app: *"run live_status"*. It should answer with your Live version. Then try:
-
-> *Make a 4-bar house beat at 124 BPM with a 909 kit, a sub bass following Am–F–C–G and a pad
-> on the chords, then loop it.*
-
-Problems: [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). All flags and manual setup:
-[INSTALL.md](docs/INSTALL.md).
-
-### Or let an AI agent install it
-
-Paste this into an agent that can run commands (Claude Code, Codex CLI, Gemini CLI, Cursor):
+**Or let an AI agent do it** — paste into Claude Code, Codex or another agent that runs commands:
 
 ```text
-Install DarkLive, the MCP server for Ableton Live 12, on this computer.
-1. Clone https://github.com/Vilenchik/ableton-mcp-darklive.git into a folder named DarkLive in
-   my home directory (if it already exists, run git pull there instead).
-2. Run the installer for this OS from that folder: ./installers/install.sh on macOS,
-   powershell -ExecutionPolicy Bypass -File installers\install.ps1 on Windows.
-   If it says Python 3.10+ is missing, run it again with --uv.
-3. If you are not Claude, add the installed server to your own MCP config under the name
-   "darklive": ~/.darklive/venv/bin/darklive-mcp on macOS,
-   %USERPROFILE%\.darklive\venv\Scripts\darklive-mcp.exe on Windows, no arguments.
-4. Show me the installer's summary, then tell me what is left to do by hand: restart the app,
-   and in Ableton Live pick DarkLive under Settings → Link, Tempo & MIDI → Control Surface.
+Install DarkLive (MCP server for Ableton Live): clone
+https://github.com/Vilenchik/ableton-mcp-darklive.git into ~/DarkLive and run its installer
+(installers/install.sh on macOS, installers\install.ps1 on Windows). If you are not Claude,
+add ~/.darklive/venv/bin/darklive-mcp (Windows: %USERPROFILE%\.darklive\venv\Scripts\darklive-mcp.exe)
+to your MCP config as "darklive". Then tell me what is left to do in Ableton Live.
 ```
+
+Problems: [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md). All options: [INSTALL.md](docs/INSTALL.md).
 
 ## What you can ask
 

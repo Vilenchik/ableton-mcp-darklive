@@ -177,6 +177,30 @@ The installer runs exactly this (after removing an older `darklive` entry) when 
 PATH, otherwise it prints the command. Windows: use the `…\venv\Scripts\darklive-mcp.exe` path
 in quotes. Inside a Claude Code session, `/mcp` shows the server state.
 
+## Other MCP clients
+
+The installer configures Claude only. Any other MCP client starts the installed server as a
+local (stdio) command, with no arguments — it reads the token from `~/.darklive/config.json`:
+
+- macOS: `~/.darklive/venv/bin/darklive-mcp`
+- Windows: `%USERPROFILE%\.darklive\venv\Scripts\darklive-mcp.exe`
+
+| App | How to add it |
+|---|---|
+| OpenAI Codex CLI | `codex mcp add darklive -- <command>` |
+| Gemini CLI | `gemini mcp add darklive <command>` |
+| Cursor | `~/.cursor/mcp.json` |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` |
+| VS Code (Copilot agent mode) | `.vscode/mcp.json`, key `"servers"` instead of `"mcpServers"` |
+| Cline, Zed, Continue, LM Studio … | the app's MCP settings |
+
+```json
+{ "mcpServers": { "darklive": { "command": "<command>" } } }
+```
+
+The workflow guide Claude gets as a skill is served to every client as the MCP resources
+`darklive://skill` and `darklive://production`. Other clients are not tested.
+
 ## The DarkLive skill
 
 `.claude/skills/darklive/SKILL.md` teaches Claude the production workflow (session start,
