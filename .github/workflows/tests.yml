@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Set up the environment
+        run: |
+          uv venv -p ${{ matrix.python }} .venv
+          uv pip install -p .venv -e "./mcp_server[dev,audio]"
+      - name: Run the tests (simulated Live, no Ableton needed)
+        shell: bash
+        run: |
+          if [ -x .venv/Scripts/python ]; then PY=.venv/Scripts/python; else PY=.venv/bin/python; fi
+          $PY -m pytest -q tests

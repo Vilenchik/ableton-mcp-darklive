@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.DS_Store
+config.local.json
+.darklive_work/
+# token-bearing config written by install.py in the developer (symlink) setup
+remote_script/DarkLive/config.json
+# configured plug-in racks: personal paths and plug-in state; the maps built from them ship in
+# remote_script/DarkLive/plugin_maps/
+presets/
