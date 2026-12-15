@@ -18,21 +18,6 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
 ---
 
-## What it feels like
-
-> **You:** Make an 8-bar house beat at 124 BPM: a 909 kit, an off-beat sub bass on Am–F–C–G and
-> a warm pad playing the chords. Keep the levels sensible.
->
-> **Claude:** *sets the tempo, loads the 909 Core Kit, writes the drum pattern, loads a sub
-> bass and a pad from Live's browser, writes the bassline and the chords with smooth voice
-> leading, sets the levels in dB and names everything.* — 17 tool calls, each one undo step.
->
-> **You:** Turn it into a full track: intro, a build-up with a clap roll and a filter sweep, the
-> drop, a breakdown, a second build and drop, and an outro. Add locators.
->
-> **Claude:** *writes the variations into scenes, sweeps the pad's filter through the build, lays
-> out all seven sections in one call and adds the locators.*
-
 ## Highlights
 
 - **186 tools** — tracks, clips, notes, devices, browser, arrangement, routing, recording, plus raw Live Object Model access.
