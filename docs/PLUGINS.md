@@ -58,7 +58,10 @@ total are MIDI CC proxies and internal slots; they are not in the maps on purpos
 plain text search («30 %», «3 s») cannot work. DarkLive detects this and finds the value by writing
 candidates and reading the display back, then takes the middle of the rounding band (Valhalla's
 band edges flicker: 0.4997583 reads as «6000» or «5990 Hz»). Verified: «6000 Hz», «40 ms», «2.5 s»,
-«15 %». `normalized=true` with 0..1 also works.
+«15 %». `normalized=true` with 0..1 also works. While the transport plays, Valhalla redraws the
+text a few milliseconds after a write (from the audio thread); DarkLive measures that delay with
+one probe write and waits for the text after every write (about 1–1.5 s per parameter while
+playing, instant when stopped).
 
 ³ **iZotope shows many values without units** («0.00», «20000.00», «-18.00»):
 - a value with units («-3 dB») is rejected (`unit 'db' does not match`); send the bare number as a

@@ -454,6 +454,13 @@ def desktop_config_candidates(host: Host) -> List[Path]:
 # small helpers
 # ---------------------------------------------------------------------------
 
+def mask_token(token: str) -> str:
+    """The first 4 characters of a token and an ellipsis: enough to tell tokens apart in a
+    checklist or a screenshot without leaking the secret."""
+    token = token or ""
+    return (token[:4] + "\u2026") if len(token) > 4 else "\u2026"
+
+
 def new_token() -> str:
     """A fresh 128-bit random token (32 hex characters)."""
     return secrets.token_hex(16)
@@ -849,8 +856,8 @@ class Installer(Ops):
                                    "--pair 192.168.1.20")
             if not args.token:
                 raise InstallError(
-                    "--pair needs --token: use the token the installer printed on the Live "
-                    "machine (it is also in Remote Scripts/DarkLive/config.json there)")
+                    "--pair needs --token: use the token in Remote Scripts/DarkLive/config.json "
+                    "on the Live machine (its installer prints it with --show-token)")
         if args.no_venv and args.venv_dir:
             raise InstallError("--no-venv and --venv-dir contradict each other")
         if args.remote_script and not (SCRIPT_SOURCE / "__init__.py").is_file():
@@ -1533,9 +1540,13 @@ class Installer(Ops):
             [Path(sys.executable).name if not self.host.is_windows else "py",
              str(REPO_ROOT / "tests" / "integration_check.py")]))
         self.out("")
-        self.out(" Token: %s   (%s)" % (self.token, self.token_source))
+        shown = self.token if args.show_token else mask_token(self.token)
+        self.out(" Token: %s   (%s)" % (shown, self.token_source))
         if self.script_dir is not None:
             self.out("   Remote Script config: %s" % (self.script_dir / "config.json"))
+        self.out("   The full token is in %s%s." % (
+            "these config.json files" if self.script_dir is not None else "the config.json files",
+            "" if args.show_token else "; --show-token prints it"))
         self.out("   MCP server config:    %s" % user_config_path(self.host))
         if settings["kept"]:
             self.out("   Kept from the previous install: %s" % ", ".join(settings["kept"]))
@@ -1546,7 +1557,8 @@ class Installer(Ops):
                      % settings["port"])
             self.out("   On the machine that runs Claude:")
             self.out("     python installers/install.py --pair %s --port %d --token %s"
-                     % (ip, settings["port"], self.token))
+                     % (ip, settings["port"],
+                        self.token if args.show_token else "<the token from config.json>"))
             for hint in live_machine_network_hints(self.host, settings["port"], a):
                 self.out("   " + hint)
         if settings["mcp_host"] not in LOCAL_HOSTS:
@@ -1649,6 +1661,9 @@ def build_parser() -> argparse.ArgumentParser:
                                       "else generate a random one)")
     live.add_argument("--new-token", action="store_true",
                       help="generate a new random token even if one is installed")
+    live.add_argument("--show-token", action="store_true",
+                      help="print the whole token in the checklist (default: the first 4 "
+                           "characters; the token is in config.json)")
     live.add_argument("--name", help="machine name shown by live_discover (default: hostname)")
     live.add_argument("--allow-eval", action=argparse.BooleanOptionalAction, default=None,
                       help="allow live_eval_python (arbitrary Python inside Live; default: keep "

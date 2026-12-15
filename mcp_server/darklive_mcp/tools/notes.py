@@ -735,7 +735,9 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                 #9 #11 b13, no3/no5, slash chords (G/B puts B in the bass). Flats: Bb, Eb.
                 Roman numerals in `key` (case = major/minor): "I V vi IV", "ii7 V7 Imaj7",
                 "i bVI bIII bVII", "vii°", "iiø7"; scale degrees: "1 5 6 4", "27 57 17"
-                (diatonic sevenths).
+                (diatonic sevenths). A plain numeral is the mode's own degree (VII in D
+                Dorian = C); b/# alter the major-scale degree (bVII = C in any D mode, bII =
+                Eb), ♮ is the major degree itself (♮VI = B in D minor).
             track, slot / clip: Target clip (created when missing, like write_pattern).
             start: Beat of the first chord.
             duration: Default chord length in beats (default one bar).
@@ -743,7 +745,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
             velocity: 1..127.
             voicing: "close" (default), "open", "drop2", "drop3" or "spread".
             inversion: 0 root position, 1 first inversion, 2 second ...
-            voice_leading: Choose inversions that move the least between chords (smooth pads).
+            voice_leading: Choose inversions that move the least between chords (smooth pads),
+                held around the first chord's register (any voicing).
             bass: Also play the root (or the slash note) an octave below.
             strum: Delay between successive notes of a chord in beats (0.02–0.05 = strum).
             clear: First remove the notes in the written time range (default).

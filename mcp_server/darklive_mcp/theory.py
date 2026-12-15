@@ -166,17 +166,29 @@ def name_chord(weights: Sequence[float], bass_pc: int | None = None,
             "confidence": round(max(0.0, min(1.0, score)), 2)}
 
 
+_MAJOR_SCALE = (0, 2, 4, 5, 7, 9, 11)
+
+
 def _roman(root: int, suffix: str, tonic: int, scale: Sequence[int]) -> str:
-    """Roman numeral of a chord root relative to the key's own scale ("i", "VI", "iv7", "bII")."""
+    """Roman numeral of a chord root relative to the key's own scale ("i", "VI", "iv7", "bII").
+
+    The convention live_clip_write_chords reads: a degree of the key's own scale carries no
+    accidental ("i VI III VII" in a minor key); any other root is spelled against the
+    *major* scale — "b" a semitone below a major degree (bII, bIII, bVI, bVII), "♮" a major
+    degree the mode lacks (♮VI = B in D minor).
+    """
     interval = (root - tonic) % 12
     accidental = ""
-    if interval in scale:
+    if len(scale) == 7 and interval in scale:
         # scale degrees carry no accidental — the same convention live_clip_write_chords reads
         # ("i VI III VII" in a minor key)
         degree = list(scale).index(interval)
+    elif interval in _MAJOR_SCALE:
+        degree = _MAJOR_SCALE.index(interval)
+        accidental = "♮" if len(scale) == 7 else ""
     else:
-        degree = min(range(7), key=lambda d: abs(scale[d] - interval))
-        accidental = "b" if interval < scale[degree] else "#"
+        degree = _MAJOR_SCALE.index((interval + 1) % 12)
+        accidental = "b"
     numeral = _ROMAN[degree]
     minorish = suffix.startswith("m") and not suffix.startswith("maj") or suffix.startswith("dim")
     if minorish:

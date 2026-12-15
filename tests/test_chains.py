@@ -130,3 +130,45 @@ def test_stop_on_error_stops(tcp_bridge, song):
         "No Such Device", "Utility"])
     assert result["ok"] is False and len(result["steps"]) == 1
     assert len(by_name(song, "LB Stop").devices) == 0
+
+
+# --------------------------------------------------------------------------- properties
+
+@pytest.mark.parametrize("properties,needle", [
+    ({}, "non-empty dict"),
+    (["unison_mode"], "non-empty dict"),
+    ({"unison_mode": None}, "must be a number"),
+    ({"unison_mode": ["classic"]}, "must be a number"),
+])
+def test_bad_properties_are_rejected(properties, needle):
+    result = tool("live_chain_apply", recipe=[{"device": "Wavetable", "properties": properties}])
+    assert result["type"] == "bad_args" and needle in result["error"], result
+    dry = tool("live_chain_apply", dry_run=True,
+               recipe=["Utility", {"device": "Wavetable", "properties": properties}])
+    assert dry["ok"] is False and needle in dry["problems"][0], dry
+
+
+def test_dry_run_counts_properties():
+    result = tool("live_chain_apply", dry_run=True, recipe=[
+        {"device": "Wavetable", "properties": {"unison_mode": "classic", "poly_voices": 7},
+         "params": {"Volume": "-6 dB"}}])
+    assert result["ok"] is True and result["steps"][0]["properties"] == 2
+
+
+def test_properties_are_set_before_params(tcp_bridge, song):
+    from live_stub_ext import device_classes as classes_ext
+    classes = classes_ext.install(Live)
+    _APP.bridge.switch(host="127.0.0.1", port=tcp_bridge.port, token="")
+    tool("live_tracks_create", type="midi", name="LB Props")
+    wavetable = classes.add_wavetable(by_name(song, "LB Props"))
+    result = tool("live_chain_apply", track="LB Props", recipe=[
+        {"use": 0, "properties": {"oscillator_1_wavetable_category": "collection",
+                                  "oscillator_1_wavetable_index": "Bells",
+                                  "unison_mode": "Classic", "poly_voices": 7}}])
+    assert result["ok"] is True, result
+    assert wavetable.oscillator_1_wavetable_index == 1 and int(wavetable.unison_mode) == 1
+    assert result["steps"][0]["properties"]["oscillator_1_wavetable_index"] == "Bells"
+    bad = tool("live_chain_apply", track="LB Props", recipe=[
+        {"use": 0, "properties": {"no_such_property": 1}}])
+    assert bad["ok"] is False and "properties" in bad["problems"][0]
+    assert "properties_error" in bad["steps"][0]

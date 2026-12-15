@@ -36,6 +36,7 @@ import difflib
 import os
 import random
 import re
+import time
 
 from .. import compat
 from .. import resolve
@@ -64,6 +65,14 @@ NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 _MAX_DEPTH = 8
 _SCAN_POINTS = 128
 _BISECT_STEPS = 40
+#: Scan / bisection sizes when every probe is a real write (plug-ins with a static
+#: ``str_for_value``): each write may have to wait for the plug-in to redraw its text.
+_WRITE_SCAN_POINTS = 32
+_WRITE_BISECT_STEPS = 26
+#: How long a written probe may wait for the plug-in's text to follow (seconds).
+_SETTLE_PROBE = 0.25
+_SETTLE_MAX = 0.12
+_SETTLE_MIN = 0.02
 
 
 # ==========================================================================
@@ -672,7 +681,7 @@ def parse_display(text):
     return number * scale, unit
 
 
-def _sample_points(minimum, maximum, quantized):
+def _sample_points(minimum, maximum, quantized, count=_SCAN_POINTS):
     span = maximum - minimum
     points = set()
     integral = float(minimum).is_integer() and float(maximum).is_integer()
@@ -680,8 +689,8 @@ def _sample_points(minimum, maximum, quantized):
         if span <= 4096:
             points.update(float(v) for v in range(int(round(minimum)), int(round(maximum)) + 1))
     if not quantized:
-        for step in range(_SCAN_POINTS + 1):
-            points.add(minimum + span * step / float(_SCAN_POINTS))
+        for step in range(count + 1):
+            points.add(minimum + span * step / float(count))
     return sorted(points)
 
 
@@ -698,12 +707,74 @@ def _display_is_static(samples, quantized):
     return all(display == first for _x, display in samples)
 
 
-def _written_display(param):
-    """``fmt`` for plug-ins with a static ``str_for_value``: write x, read the text."""
+def _wait_for_text(param, before, limit):
+    """Poll the parameter's text until it differs from ``before`` (or ``limit`` seconds
+    pass); returns ``(text, seconds waited)``."""
+    started = time.time()
+    text = display_of(param)
+    while text == before and time.time() - started < limit:
+        time.sleep(0.001)
+        text = display_of(param)
+    return text, time.time() - started
+
+
+def _settle_time(param):
+    """How long the parameter's text takes to follow a write, in seconds (0 = at once).
+
+    Valhalla's VST3s (Live 12.4.6) redraw a parameter's text from the audio thread: with
+    the transport stopped the text follows a write at once, while it plays only a few
+    milliseconds later — a write-and-read search then reads stale text ("4.00 s … 4.00 s"
+    right after loading, or a wrong value). One probe write to the far end of the range
+    measures the delay. ``None`` when the text never changes (nothing to search).
+    """
+    minimum = float(compat.safe_getattr(param, "min", 0.0))
+    maximum = float(compat.safe_getattr(param, "max", 1.0))
+    current = float(compat.safe_getattr(param, "value", minimum))
+    before = display_of(param)
+    param.value = minimum if current > (minimum + maximum) / 2.0 else maximum
+    text, waited = _wait_for_text(param, before, _SETTLE_PROBE)
+    if text == before:
+        return None
+    if waited < 0.0005:
+        return 0.0
+    return min(_SETTLE_MAX, max(_SETTLE_MIN, waited * 4.0))
+
+
+#: id(param) -> settle seconds of parameters whose text follows a write late (set by
+#: value_for_display, read once by the writer in the same command to report the new text).
+_LATE_TEXT = {}
+
+
+def _remember_settle(param, settle):
+    if len(_LATE_TEXT) > 256:
+        _LATE_TEXT.clear()
+    _LATE_TEXT[id(param)] = settle
+
+
+def written_text(param, written_at):
+    """The parameter's text after a write at ``time.time()`` ``written_at``: for a
+    plug-in that redraws it late (see :func:`_settle_time`) it first lets the settle
+    time pass, instead of reporting the text of an older value."""
+    settle = _LATE_TEXT.pop(id(param), 0.0)
+    if settle:
+        remaining = written_at + settle - time.time()
+        if remaining > 0:
+            time.sleep(remaining)
+    return display_of(param)
+
+
+def _written_display(param, settle=0.0):
+    """``fmt`` for plug-ins with a static ``str_for_value``: write x, read the text
+    (waiting up to ``settle`` seconds for a plug-in that redraws it later)."""
     def fmt(x):
+        before = display_of(param) if settle else None
         param.value = float(x)
+        if settle:
+            return _wait_for_text(param, before, settle)[0]
         return display_of(param, compat.safe_getattr(param, "value", x))
     fmt.writes = True
+    fmt.scan_points = _WRITE_SCAN_POINTS
+    fmt.bisect_steps = _WRITE_BISECT_STEPS
     return fmt
 
 
@@ -728,7 +799,8 @@ def value_for_display(param, text, fmt=None):
     if maximum < minimum:
         minimum, maximum = maximum, minimum
     samples = []
-    for x in _sample_points(minimum, maximum, quantized):
+    for x in _sample_points(minimum, maximum, quantized,
+                            getattr(fmt, "scan_points", _SCAN_POINTS)):
         display = fmt(x)
         if display is not None:
             samples.append((x, display))
@@ -736,7 +808,12 @@ def value_for_display(param, text, fmt=None):
             and compat.safe_getattr(param, "is_enabled", True)):
         original = compat.safe_getattr(param, "value")
         try:
-            return value_for_display(param, text, _written_display(param))
+            settle = _settle_time(param)
+            if settle is not None:
+                found = value_for_display(param, text, _written_display(param, settle))
+                if settle:
+                    _remember_settle(param, settle)
+                return found
         except (RuntimeError, ValueError, TypeError, AttributeError):
             pass  # Live refused a probe write: report the plain-scan error below
         finally:
@@ -819,7 +896,7 @@ def _numeric_search(param, samples, target, fmt=None):
 
     def bisect(lo, hi, test):
         """First x in (lo, hi] where ``test`` holds (``test(hi)`` is True)."""
-        for _ in range(_BISECT_STEPS):
+        for _ in range(getattr(fmt, "bisect_steps", _BISECT_STEPS)):
             mid = (lo + hi) / 2.0
             if test(mid):
                 hi = mid
@@ -957,12 +1034,14 @@ def write_parameter(param, target):
 def set_parameter_value(param, value, normalized=False, index=None, path=None):
     """Resolve + write one value; return the compact result dict."""
     before = compat.safe_getattr(param, "value")
+    previous = display_of(param, before) if before is not None else None
     target, how, clamped = resolve_value(param, value, normalized)
     write_parameter(param, target)
+    written_at = time.time()
     after = compat.safe_getattr(param, "value", target)
     result = {"index": index, "name": _name(param), "path": path,
-              "value": num(after), "display": display_of(param, after),
-              "previous": display_of(param, before) if before is not None else None}
+              "value": num(after), "display": written_text(param, written_at),
+              "previous": previous}
     if how in ("display", "item", "normalized"):
         result["matched"] = how
     if clamped:
@@ -1364,6 +1443,7 @@ def devices_set_parameters(ctx, values, track=None, device=None, normalized=Fals
             before = compat.safe_getattr(param, "value")
             write_parameter(param, target)
             done.append((param, before))
+        written_at = time.time()
     except BridgeError:
         for param, before in reversed(done):
             try:
@@ -1375,7 +1455,7 @@ def devices_set_parameters(ctx, values, track=None, device=None, normalized=Fals
     for param, index, ppath, _target, how, clamped in plan:
         after = compat.safe_getattr(param, "value")
         entry = {"index": index, "name": _name(param), "value": num(after),
-                 "display": display_of(param, after)}
+                 "display": written_text(param, written_at)}
         if index is None:
             entry["path"] = ppath
         if how in ("display", "item", "normalized"):

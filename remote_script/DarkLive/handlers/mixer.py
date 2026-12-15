@@ -771,12 +771,19 @@ def meter_row(ctx, track, include_input=False, include_impact=False):
     exist for tracks with audio output only; all are 0.0..1.0.  The ``input_*``
     meters show what arrives at the track input (``input_meter_left/right``:
     audio tracks only).
+
+    The master's ``output_meter_level`` does not follow the signal on Live 12.4.6: it holds
+    an old value (0.9171 with the sound stopped and left/right at 0.0), so the master's
+    ``level`` is the louder of its momentary ``left``/``right`` meters.
     """
     get = compat.safe_getattr
-    row = {"name": get(track, "name"), "type": track_kind(ctx, track)}
+    kind = track_kind(ctx, track)
+    row = {"name": get(track, "name"), "type": kind}
     level = _meter(get(track, "output_meter_level"))
     left = _meter(get(track, "output_meter_left"))
     right = _meter(get(track, "output_meter_right"))
+    if kind == "master" and (left is not None or right is not None):
+        level = max(v for v in (left, right) if v is not None)
     row["level"] = level
     if left is not None or right is not None:
         row["left"], row["right"] = left, right

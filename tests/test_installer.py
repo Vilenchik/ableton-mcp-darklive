@@ -406,7 +406,9 @@ def test_full_install_on_macos(tmp_path):
     assert manifest["desktop_configs"] == [str(desktop)]
     assert manifest["claude_code"] is True and manifest["splice_claude_code"] is True
     assert "Preferences -> Link, Tempo & MIDI -> Control Surface -> DarkLive (Input/Output: None)" in out
-    assert config["token"] in out and "live_status" in out
+    assert config["token"] not in out, "the checklist must not print the whole token"
+    assert "Token: %s\u2026" % config["token"][:4] in out and "live_status" in out
+    assert "--show-token prints it" in out
 
 
 def test_full_install_on_windows(tmp_path):
@@ -477,6 +479,19 @@ def test_new_token_and_explicit_token(tmp_path):
     assert read(host.home / ".darklive" / "config.json")["token"] == "my-secret-token-1"
 
 
+def test_show_token_prints_the_whole_token(tmp_path):
+    host = mac_host(tmp_path)
+    code, out, _ = run_install(host, ["--no-desktop", "--no-claude-code", "--show-token"])
+    assert code == 0, out
+    token = read(remote_dir_mac(host) / "config.json")["token"]
+    assert "Token: %s " % token in out
+
+
+def test_mask_token():
+    assert install.mask_token("0123456789abcdef") == "0123\u2026"
+    assert install.mask_token("abc") == "\u2026" and install.mask_token("") == "\u2026"
+
+
 def test_generated_tokens_are_random():
     tokens = {install.new_token() for _ in range(20)}
     assert len(tokens) == 20 and all(re.fullmatch(r"[0-9a-f]{32}", t) for t in tokens)
@@ -500,7 +515,8 @@ def test_network_mode(tmp_path):
     assert config["beacon"] is True and config["name"] == "Studio Mac" and config["token"]
     # the MCP server on the Live machine itself still talks to loopback
     assert read(host.home / ".darklive" / "config.json")["host"] == "127.0.0.1"
-    assert "--pair" in out and "--token %s" % config["token"] in out
+    assert "--pair" in out and "--token <the token from config.json>" in out
+    assert config["token"] not in out
     assert "TCP 9890" in out
 
 

@@ -456,6 +456,87 @@ def test_write_chords_objects_rests_and_errors(bridge, song):
                 chords=[{"chord": "C", "len": 2}])["type"] == "bad_args"
 
 
+_MODES = ("major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "locrian",
+          "harmonic minor")
+_NUMERALS = ("I", "II", "III", "IV", "V", "VI", "VII")
+
+
+def _diatonic_triad(intervals, index):
+    """(root interval, pitch-class offsets above the root) of the scale's triad on index."""
+    notes = [intervals[(index + k) % 7] + 12 * ((index + k) // 7) for k in (0, 2, 4)]
+    return notes[0], tuple(n - notes[0] for n in notes)
+
+
+def _numeral_for(third, fifth, numeral):
+    if third == 3 and fifth == 6:
+        return numeral.lower() + "°"
+    if third == 4 and fifth == 8:
+        return numeral + "+"
+    return numeral.lower() if third == 3 else numeral
+
+
+@pytest.mark.parametrize("mode", _MODES)
+@pytest.mark.parametrize("tonic", [2, 9])  # D and A
+def test_every_diatonic_numeral_in_every_mode(mode, tonic):
+    """Each numeral (with the case/° of its diatonic triad) and each scale degree "1".."7"
+    gives the mode's own triad on that degree."""
+    intervals = theory.SCALES[mode]
+    key = theory.Key(tonic, intervals, mode)
+    for index, numeral in enumerate(_NUMERALS):
+        root_interval, shape = _diatonic_triad(intervals, index)
+        symbol = _numeral_for(shape[1], shape[2], numeral)
+        root, chord, _bass, _flats = theory.chord_from_symbol(symbol, lambda: key)
+        assert root == (tonic + root_interval) % 12, (mode, symbol)
+        assert tuple(chord) == shape, (mode, symbol, chord)
+        root, chord, _bass, _flats = theory.chord_from_symbol(str(index + 1), lambda: key)
+        assert (root, tuple(chord)) == ((tonic + root_interval) % 12, shape), (mode, index + 1)
+
+
+@pytest.mark.parametrize("mode", _MODES)
+def test_altered_numerals_are_relative_to_the_major_scale(mode):
+    """bII / bIII / bVI / bVII / #IV mean the same pitch in every mode: bVII in D Dorian is C
+    (it was B: the flat was applied to Dorian's own seventh)."""
+    key = theory.Key(2, theory.SCALES[mode], mode)  # D
+    expected = {"bII": 3, "bIII": 5, "bVI": 10, "bVII": 0, "#IV": 8, "bV": 8, "#I": 3}
+    for symbol, root in expected.items():
+        got = theory.chord_from_symbol(symbol, lambda: key)
+        assert got[0] == root and tuple(got[1]) == (0, 4, 7), (mode, symbol, got)
+    assert theory.chord_from_symbol("bvii", lambda: key)[1] == (0, 3, 7)
+
+
+def test_altered_scale_degrees_borrow_their_chord():
+    c_major = theory.Key(0, theory.SCALES["major"], "major")
+    for degree, root, shape in (("b7", 10, (0, 4, 7)), ("b6", 8, (0, 4, 7)),
+                                ("b3", 3, (0, 4, 7)), ("b2", 1, (0, 4, 7)),
+                                ("b77", 10, (0, 4, 7, 10))):
+        got = theory.chord_from_symbol(degree, lambda: c_major)
+        assert (got[0], tuple(got[1])) == (root, shape), degree
+    d_dorian = theory.Key(2, theory.SCALES["dorian"], "dorian")
+    got = theory.chord_from_symbol("b7", lambda: d_dorian)
+    assert (got[0], tuple(got[1])) == (0, (0, 4, 7))  # C major, Dorian's own VII
+
+
+def test_write_chords_dorian_bvii(bridge, song):
+    result = run(bridge, "notes.write_chords", track="Bass", slot=3, key="D dorian",
+                 chords="i IV bVII i")
+    assert result["chords"][2]["notes"] == ["C3", "E3", "G3"]
+    assert result["chords"][1]["notes"] == ["G3", "B3", "D4"]
+
+
+@pytest.mark.parametrize("voicing", ["close", "open", "spread", "drop2"])
+def test_voice_leading_stays_in_register(bridge, song, voicing):
+    """A long progression with voice_leading does not creep upwards (open voicing used to
+    end on F4 D5 A5 for a Dm that started on D3)."""
+    chords = "i bVII bVI bVII i iv bVII i " * 4
+    result = run(bridge, "notes.write_chords", track="Bass", slot=3, key="D dorian",
+                 chords=chords.split(), voicing=voicing, voice_leading=True, duration=1)
+    means = [sum(c["pitches"]) / len(c["pitches"]) for c in result["chords"]]
+    assert max(means) - min(means) <= 12, (voicing, means)
+    assert abs(means[-1] - means[0]) <= 5, (voicing, result["chords"][-1]["notes"])
+    first, last = result["chords"][0]["pitches"], result["chords"][-1]["pitches"]
+    assert abs(last[0] - first[0]) <= 5
+
+
 def test_theory_command(bridge):
     result = run(bridge, "notes.theory", notes=["C3", 61, "kick"], chords=["G/B", "N.C."])
     assert result["notes"][0] == {"input": "C3", "pitch": 60, "name": "C3"}
@@ -947,3 +1028,19 @@ def test_new_note_tools_forward(mcp):
         _t, data = call_tool(app, name, args)
         assert isinstance(data, dict) and data.get("type") == "bad_args", (name, data)
     assert len(fake.requests) == count
+
+
+def test_analyzer_numerals_round_trip_through_write_chords():
+    """live_theory_analyze's Roman numerals are read back by write_chords as the same root,
+    in every mode and for all 12 roots (chromatic ones too: bII, bVI, ♮VI ...)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mcp_server"))
+    from darklive_mcp import theory as analysis
+
+    for mode in _MODES:
+        intervals = theory.SCALES[mode]
+        key = theory.Key(2, intervals, mode)
+        for root in range(12):
+            for suffix in ("", "m"):
+                numeral = analysis._roman(root, suffix, 2, intervals)
+                got = theory.chord_from_symbol(numeral, lambda: key)
+                assert got[0] == root, (mode, root, suffix, numeral, got)

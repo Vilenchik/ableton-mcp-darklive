@@ -538,7 +538,7 @@ Build a device chain on a track from a recipe in one call: load each device in o
 | `dry_run` | bool | `false` |
 | `stop_on_error` | bool | `false` |
 
-Bridge: `browser.load`, `devices.get`, `devices.insert`, `devices.set_parameter`, `devices.set_parameters`, `devices.set_state`, `plugin_racks.expose`, `plugins.set`, `routing.route`, `tracks.create`, `tracks.get`
+Bridge: `browser.load`, `devices.get`, `devices.insert`, `devices.set_parameter`, `devices.set_parameters`, `devices.set_properties`, `devices.set_state`, `plugin_racks.expose`, `plugins.set`, `routing.route`, `tracks.create`, `tracks.get`
 
 <a id="module-clips"></a>
 
@@ -3091,7 +3091,7 @@ Every command registered in the Remote Script (`system.commands` returns the sam
 | `devices.reset_parameters` | M | track=null, device=null, parameters=null | `live_device_reset_parameters` | Reset parameters to their default values |
 | `devices.set_parameter` | M | parameter, value, track=null, device=null, normalized=false | `live_chain_apply`, `live_device_set_parameter` | Set one parameter by number, normalized 0..1, value item or display string |
 | `devices.set_parameters` | M | values, track=null, device=null, normalized=false | `live_chain_apply`, `live_device_set_parameters` | Set many parameters atomically (validated first, one undo step) |
-| `devices.set_properties` | M | values, track=null, device=null | `live_device_properties` | Set class-specific device properties (wavetable, IR, modes, voices ...) |
+| `devices.set_properties` | M | values, track=null, device=null | `live_chain_apply`, `live_device_properties` | Set class-specific device properties (wavetable, IR, modes, voices ...) |
 | `devices.set_state` | M | track=null, device=null, active=null, name=null, collapsed=null, select=null, compare_b=null, show_chains=null, save_to_compare_slot=false | `live_chain_apply`, `live_device_set_state` | Turn a device on/off, rename, collapse, select, A/B compare |
 | `eval.python` | M | code="", expr=null, detail="summary", reset=false | `live_eval_python` | Execute Python inside Live (song/app/browser/ctx/Live in scope) |
 | `lom.call` | M | path, method, args=null, kwargs=null, detail="summary" | `live_lom_call` | Call any LOM method |

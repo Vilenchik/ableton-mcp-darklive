@@ -360,6 +360,48 @@ def test_static_display_plugin_is_set_by_writing_candidates(bridge, song, operat
     assert param.value == pytest.approx(0.75, abs=0.001)
 
 
+def _late_display_parameter(device, name="Decay", value=0.4, lag=0.008):
+    """Valhalla while the transport plays: static str_for_value AND the text follows a write
+    only ``lag`` seconds later (the plug-in redraws it from the audio thread)."""
+    import time as _time
+    base = Live._model.DeviceParameter
+
+    class LateDisplayParameter(base):
+        @property
+        def value(self):
+            return base.value.fget(self)
+
+        @value.setter
+        def value(self, new):
+            base.value.fset(self, new)
+            self.history.append((_time.time(), self._value))
+
+        def str_for_value(self, _value, /):
+            now = _time.time()
+            shown = [v for t, v in self.history if t <= now - lag]
+            return "%.2f s" % (0.1 + 9.9 * (shown[-1] if shown else self.history[0][1]))
+
+    param = LateDisplayParameter(name, value, 0.0, 1.0, canonical_parent=device)
+    param.history = [(0.0, value)]
+    device._parameters.append(param)
+    return param
+
+
+def test_late_display_plugin_waits_for_its_text(bridge, song, operator):
+    """While Live plays, Valhalla's text lags a write by a few ms: the search measures the
+    delay with one probe write and waits for the text after every write (it used to fail
+    with "4.00 s … 4.00 s" or land on a wrong value)."""
+    param = _late_display_parameter(operator)
+    result = run(bridge, "devices.set_parameter", track=0, device=0, parameter="Decay",
+                 value="2.5 s")
+    assert param.value == pytest.approx((2.5 - 0.1) / 9.9, abs=0.0006)
+    assert result["display"] == "2.50 s" and result["previous"] == "4.06 s"
+    result = run(bridge, "devices.set_parameters", track=0, device=0,
+                 values={"Decay": "7 s"})
+    assert param.value == pytest.approx((7.0 - 0.1) / 9.9, abs=0.0006)
+    assert result["parameters"][0]["display"] == "7.00 s"
+
+
 def test_static_display_works_for_automation_values(song, operator):
     from DarkLive.handlers import automation as automation_mod
     param = _static_display_parameter(operator, value=0.9)

@@ -410,6 +410,18 @@ def test_meters_snapshot(bridge, song, meters):
     assert err(bridge, "mixer.meters", include_input="yes")[0] == "bad_args"
 
 
+def test_master_level_follows_left_right_not_the_held_meter(bridge, song, meters):
+    """Live 12.4.6 holds the master's output_meter_level (0.9171 with the sound stopped,
+    left/right 0.0): live_mixer_meters then showed a constant Main peak = avg."""
+    song.start_playing()
+    meters.set_meters(song.master_track, 0.9171, 0.0, 0.0)
+    master = ok(bridge, "mixer.meters")["master"]
+    assert master["level"] == 0.0 and master["peak"] == 0.0
+    meters.set_meters(song.master_track, 0.9171, 0.41, 0.52)
+    master = ok(bridge, "mixer.meters", track=["master"])["tracks"][0]
+    assert master["level"] == 0.52 and master["peak"] == 0.52
+
+
 def test_aggregate_meters_flags_hot_and_silent():
     from darklive_mcp.tools import mixer as mixer_tools
     snaps = [

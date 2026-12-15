@@ -428,9 +428,9 @@ def parse_chord(symbol):
     return root, tuple(sorted(intervals)), bass
 
 
-_ROMAN_RE = re.compile(r"^([b#♭♯]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)$")
+_ROMAN_RE = re.compile(r"^([b#♭♯♮]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)$")
 _ROMAN_VALUES = {"i": 0, "ii": 1, "iii": 2, "iv": 3, "v": 4, "vi": 5, "vii": 6}
-_DEGREE_RE = re.compile(r"^([b#♭♯]?)([1-7])(7|9)?$")
+_DEGREE_RE = re.compile(r"^([b#♭♯♮]?)([1-7])(7|9)?$")
 
 
 def _accidental_flats(accidental, key):
@@ -441,10 +441,47 @@ def _accidental_flats(accidental, key):
     return key.flats
 
 
-def _degree_root(key, index, accidental):
+#: Scales a chromatic degree is borrowed from, after the key itself: flats from the parallel
+#: minor (bIII, bVI, bVII) then Phrygian (bII); sharps from the parallel major then Lydian.
+_BORROW_FLAT = (SCALES["minor"], SCALES["phrygian"])
+_BORROW_SHARP = (_MAJOR, SCALES["lydian"])
+
+
+def _degree_interval(key, index, accidental):
+    """Semitones above the tonic of degree ``index`` (0-based) with an accidental.
+
+    Without an accidental the degree is the key's own (VII in D Dorian = C); an accidental
+    alters the *major-scale* degree, as in common Roman-numeral usage: bVII is a whole
+    tone below the tonic in every mode (C in D Dorian and D minor), bII a semitone above
+    it, #IV a tritone above it; ♮ is the major-scale degree itself (♮VI in D minor = B).
+    """
     intervals = key.intervals if len(key.intervals) == 7 else _MAJOR
-    shift = 1 if accidental in ("#", "♯") else -1 if accidental in ("b", "♭") else 0
-    return (key.root + intervals[index] + shift) % 12
+    if accidental == "♮":
+        return _MAJOR[index]
+    if accidental in ("#", "♯"):
+        return (_MAJOR[index] + 1) % 12
+    if accidental in ("b", "♭"):
+        return (_MAJOR[index] - 1) % 12
+    return intervals[index]
+
+
+def _degree_root(key, index, accidental):
+    return (key.root + _degree_interval(key, index, accidental)) % 12
+
+
+def _degree_scale(key, index, accidental):
+    """``(scale, index)`` whose diatonic chord on ``index`` is the degree's chord: the key's
+    own scale when the (altered) degree belongs to it, else the scale it is borrowed from
+    (bVI in C major -> Ab major from C minor; bII -> Db major from Phrygian)."""
+    scale = key.intervals if len(key.intervals) == 7 else _MAJOR
+    if not accidental:
+        return scale, index
+    wanted = _degree_interval(key, index, accidental)
+    borrowed = _BORROW_SHARP if accidental in ("#", "♯", "♮") else _BORROW_FLAT
+    for candidate in (scale,) + borrowed:
+        if wanted in candidate:
+            return candidate, candidate.index(wanted)
+    return scale, index
 
 
 def _roman_quality(numeral, suffix):
@@ -482,7 +519,7 @@ def chord_from_symbol(symbol, key_getter):
         key = key_getter()
         accidental, number, extension = degree.groups()
         index = int(number) - 1
-        scale = key.intervals if len(key.intervals) == 7 else _MAJOR
+        scale, index = _degree_scale(key, index, accidental)
         count = len(scale)
         stack = [0, 2, 4] + ([6] if extension == "7" else [6, 8] if extension == "9" else [])
         base = scale[index]
@@ -491,7 +528,7 @@ def chord_from_symbol(symbol, key_getter):
             position = index + offset
             value = scale[position % count] + 12 * (position // count) - base
             intervals.append(value)
-        root = _degree_root(key, index, accidental)
+        root = (key.root + base) % 12
         return root, tuple(sorted(intervals)), None, _accidental_flats(accidental, key)
     roman = _ROMAN_RE.match(text)
     if roman:
@@ -548,8 +585,13 @@ def revoice(pitches, voicing):
     return sorted(notes)
 
 
-def _closest_voicing(root_pc, intervals, octave, previous):
-    """The inversion/octave of the chord that moves least from ``previous``."""
+def _closest_voicing(root_pc, intervals, octave, previous, anchor=None):
+    """The inversion/octave of the chord that moves least from ``previous``.
+
+    ``previous`` is the previous chord in *close* position; ``anchor`` (the mean pitch of
+    the first chord) keeps a long progression in its register: without it, choosing the
+    nearest inversion again and again can creep up or down an octave or more.
+    """
     best, best_cost = None, None
     count = max(1, len(intervals))
     center = sum(previous) / float(len(previous))
@@ -561,7 +603,11 @@ def _closest_voicing(root_pc, intervals, octave, previous):
             cost = 0.0
             for note in candidate:
                 cost += min(abs(note - p) for p in previous)
-            cost += abs(sum(candidate) / float(len(candidate)) - center) * 0.5
+            mean = sum(candidate) / float(len(candidate))
+            cost += abs(mean - center) * 0.5
+            if anchor is not None:
+                drift = abs(mean - anchor)
+                cost += drift * 0.5 + max(0.0, drift - 4.0) * 4.0
             if best_cost is None or cost < best_cost:
                 best, best_cost = candidate, cost
     return best or voice_chord(root_pc, intervals, octave, 0, "close")
@@ -1807,7 +1853,9 @@ def notes_write_chords(ctx, track=None, slot=None, clip=None, chords=None, start
             Chords without ``start`` follow each other. Also Roman numerals in
             ``key`` ("I V vi IV", "ii7 V7 Imaj7", "i bVI bIII bVII", "vii°",
             "iiø7"; case = major/minor) and scale degrees ("1 5 6 4"; "57" =
-            the diatonic seventh chord on degree 5).
+            the diatonic seventh chord on degree 5). A plain numeral is the key's
+            own degree; b/# alter the major-scale degree (bVII = C in D Dorian and
+            D minor), ♮ is the major degree itself.
         key: key for numerals/degrees — "song" (default: the song's root and
             scale), "A minor", "F# dorian", "Bb", "Am" or {root, scale}.
         start: where the first chord begins, beats.
@@ -1817,7 +1865,8 @@ def notes_write_chords(ctx, track=None, slot=None, clip=None, chords=None, start
         voicing: "close" (default), "open", "drop2", "drop3", "spread".
         inversion: 0 = root position, 1 = first inversion ...
         voice_leading: pick the inversion of each chord that moves least from
-            the previous one (overrides ``inversion`` after the first chord).
+            the previous one, kept near the first chord's register (overrides
+            ``inversion`` after the first chord).
         bass: add the root (or the slash bass) an octave below the chord.
         strum: delay between successive chord notes, beats (0.02 = light strum).
         clear: first remove existing notes in the written time range.
@@ -1848,7 +1897,7 @@ def notes_write_chords(ctx, track=None, slot=None, clip=None, chords=None, start
     strum = as_float(strum, "strum", 0.0, 4.0)
     voice_leading = as_bool(voice_leading, "voice_leading")
     bass = as_bool(bass, "bass")
-    specs, written, previous = [], [], None
+    specs, written, previous, anchor = [], [], None, None
     first_start = cursor
     key_cache = []
 
@@ -1875,13 +1924,19 @@ def notes_write_chords(ctx, track=None, slot=None, clip=None, chords=None, start
         root, intervals, slash, flats = parsed
         chord_octave = as_int(item.get("octave", octave), where + ".octave", -1, 8)
         chord_inversion = as_int(item.get("inversion", inversion), where + ".inversion", 0, 12)
+        if "octave" in item and item["octave"] is not None:  # an explicit register: hold it
+            home = voice_chord(root, intervals, chord_octave, 0, "close")
+            anchor = sum(home) / float(len(home))
         if voice_leading and previous and "inversion" not in item:
-            pitches = _closest_voicing(root, intervals, chord_octave, previous)
-            if voicing != "close":
-                pitches = revoice(pitches, voicing)
+            close = _closest_voicing(root, intervals, chord_octave, previous, anchor)
         else:
-            pitches = voice_chord(root, intervals, chord_octave, chord_inversion, voicing)
-        previous = list(pitches)
+            close = voice_chord(root, intervals, chord_octave, chord_inversion, "close")
+            if anchor is None:
+                anchor = sum(close) / float(len(close))
+        # voice leading compares close positions: comparing with the re-voiced (open, spread)
+        # chord pulled every next chord upwards
+        previous = list(close)
+        pitches = revoice(close, voicing)
         bass_pc = slash if slash is not None else (root if bass else None)
         if bass_pc is not None:
             low = pitches[0] - 1

@@ -7,8 +7,8 @@ stopping at the first problem. The recipes of the dark-electronics skill
 (``references/recipes/*.json``) are this format.
 
 Everything runs through existing bridge commands (``tracks.create``, ``devices.insert``,
-``browser.load``, ``plugin_racks.expose``, ``devices.get``, ``devices.set_parameters`` /
-``devices.set_parameter``, ``devices.set_state``, ``routing.route``), so no Remote Script
+``browser.load``, ``plugin_racks.expose``, ``devices.get``, ``devices.set_properties``,
+``devices.set_parameters`` / ``devices.set_parameter``, ``devices.set_state``, ``routing.route``), so no Remote Script
 change is needed.
 """
 
@@ -24,7 +24,7 @@ from ..client import BridgeClient
 
 #: Keys a step may carry.
 _STEP_KEYS = {"device", "plugin", "query", "use", "category", "plugin_format", "expose",
-              "params", "normalized", "sidechain", "sidechain_channel", "name", "active",
+              "params", "properties", "normalized", "sidechain", "sidechain_channel", "name", "active",
               "note", "optional"}
 #: Exactly one of these says where the device comes from.
 _SOURCES = ("device", "plugin", "query", "use")
@@ -90,6 +90,12 @@ def normalize_recipe(recipe: Any) -> tuple[dict[str, Any], list[str]]:
         if params is not None and not isinstance(params, dict):
             problems.append("%s: params must be a dict {parameter: value}" % label)
             continue
+        properties = step.get("properties")
+        if properties is not None:
+            problem = _properties_problem(properties)
+            if problem:
+                problems.append("%s: %s" % (label, problem))
+                continue
         expose = step.get("expose")
         if expose is not None:
             if sources[0] != "plugin":
@@ -106,6 +112,18 @@ def normalize_recipe(recipe: Any) -> tuple[dict[str, Any], list[str]]:
             continue
         steps.append({**step, "_source": sources[0], "_number": number})
     return {**meta, "steps": steps}, problems
+
+
+def _properties_problem(properties: Any) -> str | None:
+    """Why a step's ``properties`` is malformed (None when it is fine)."""
+    if not isinstance(properties, dict) or not properties:
+        return "properties must be a non-empty dict {property: value}"
+    for name, value in properties.items():
+        if not isinstance(name, str) or not name.strip():
+            return "properties: names must be non-empty strings"
+        if value is None or isinstance(value, (dict, list)):
+            return "properties: %r must be a number, a boolean or a name" % name
+    return None
 
 
 def _step_label(step: dict[str, Any]) -> str:
@@ -230,6 +248,13 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
               "query": any browser item (preset, rack: "Dub Delay", "Kit-Core 909") with an
                 optional "category" ("audio_effect", "instrument", "drum_kit", "sound" ...),
               "use": a device already on the track (name or index) — only configure it;
+            - "properties": {property: value} — class-specific settings that are not
+              parameters, as in live_device_properties(values=...), set BEFORE "params":
+              Wavetable "oscillator_1_wavetable_category": "Basics",
+              "oscillator_1_wavetable_index": "Saw", "unison_mode": "classic",
+              "unison_voice_count": 4, "mono_poly": "mono"; Drift "voice_mode_index";
+              Simpler "playback_mode"; Hybrid Reverb "ir_category_index" (category before
+              the item that depends on it; all validated by Live before anything is written);
             - "params": {parameter: value} — values as in live_device_set_parameters:
               display text "-6 dB", "800 Hz", "30 %", "25L", item names "Low Pass", numbers;
             - "normalized": true = numbers are 0..1 (Valhalla plug-ins);
@@ -250,8 +275,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
             stop_on_error: Stop at the first failed step (default: carry on and report).
 
         Returns:
-            {track, recipe?, ok, steps: [{step, source, via, device: {name, path}, set:
-             {parameter: display}, failed?: [{parameter, value, error}], sidechain?, error?}],
+            {track, recipe?, ok, steps: [{step, source, via, device: {name, path},
+             properties?: {property: value}, properties_error?, set: {parameter: display}, failed?: [{parameter, value, error}], sidechain?, error?}],
              problems: [one line each], created_track?}
 
         Gotchas:
@@ -280,6 +305,7 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                     "steps": [prune({"step": s["_number"], "source": s["_source"],
                                      "item": _step_label(s),
                                      "expose": len(s["expose"]) if s.get("expose") else None,
+                                     "properties": len(s.get("properties") or {}) or None,
                                      "params": len(s.get("params") or {}) or None,
                                      "sidechain": s.get("sidechain")}) for s in steps],
                     "problems": problems}
@@ -324,6 +350,16 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                 continue
             entry["device"] = {k: v for k, v in ref.items() if v is not None}
             path = ref["path"]
+            if step.get("properties"):
+                changed = await acall("devices.set_properties",
+                                      {"device": path, "values": step["properties"]})
+                if _is_error(changed):
+                    entry["properties_error"] = _error_line(changed)
+                    lines.append("step %d (%s): properties: %s" % (
+                        step["_number"], entry["item"], _error_line(changed)))
+                else:
+                    entry["properties"] = {c.get("name"): c.get("value_name", c.get("value"))
+                                           for c in changed.get("changed") or []}
             done, failed = await set_params(path, step.get("params") or {},
                                             bool(step.get("normalized")))
             if done:
@@ -355,7 +391,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                     entry["sidechain"] = {"source": step["sidechain"],
                                           "enabled": routed.get("sidechain_enabled", True)}
             results.append(entry)
-            if stop_on_error and (failed or entry.get("sidechain", {}).get("error")):
+            if stop_on_error and (failed or entry.get("properties_error")
+                                  or entry.get("sidechain", {}).get("error")):
                 break
         report = prune(report)
         report["steps"] = results

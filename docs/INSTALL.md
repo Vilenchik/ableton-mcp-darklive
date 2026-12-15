@@ -265,7 +265,8 @@ Example: Live on the Windows PC `192.168.1.20`, Claude on the Mac.
    powershell -ExecutionPolicy Bypass -File installers\install.ps1 --network
    ```
 
-   The checklist prints the token, the PC's IP and the exact pairing command. Allow the firewall
+   The checklist prints the PC's IP and the pairing command (the token itself is in
+   `config.json`; add `--show-token` to print it in full). Allow the firewall
    prompt for Live (incoming TCP 9879, see [Firewall](#firewall)). Restart Live so the new config
    is loaded.
 2. **On the Claude computer** (Mac):

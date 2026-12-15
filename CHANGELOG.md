@@ -14,6 +14,30 @@ Remote Script share one version number.
   `"pad:Snare | Pre FX"`, or `"kick"` for the kick pad — in `live_routing_route` and in
   `live_chain_apply` (`sidechain_channel`). A channel really named "Kick" still wins.
 
+- `live_chain_apply`: a step's `properties` sets class-specific device properties (as
+  `live_device_properties(values=...)`: Wavetable wavetable/unison/voices, Drift voice mode, Simpler
+  playback mode, Hybrid Reverb IR ...) before its `params`; checked by `dry_run`.
+- `installers/install.py --show-token` prints the whole token in the checklist.
+
+### Fixed
+
+- Valhalla plug-ins set by display text while the transport plays: the plug-in redraws its text a
+  few ms after a write, so the write-and-read search failed ("4.00 s … 4.00 s") or silently landed
+  on a wrong value. The search now measures the delay with one probe write and waits for the
+  text; `live_device_set_parameter(s)` and `live_chain_apply` report the new text, not the old one.
+- `live_clip_write_chords`: b/# Roman numerals alter the major-scale degree in every mode
+  (`bVII` in D Dorian is C, was B); altered scale degrees ("b7", "b6") borrow their chord quality
+  from the parallel minor / Phrygian; `♮` names a major degree the mode lacks.
+  `live_theory_analyze` writes numerals in the same convention, so they read back unchanged.
+- `live_clip_write_chords` with `voice_leading`: chords no longer creep up (or down) over a long
+  progression, and open/spread/drop voicings lead from the close position instead of the
+  re-voiced chord (an open D minor used to end on F4 D5 A5).
+- `live_mixer_meters`: the master's level and peak come from its momentary left/right meters —
+  Live 12.4.6 holds the master's `output_meter_level` (it read 0.9171 with the sound stopped), so
+  `Main` showed a constant peak = avg.
+- The installer's checklist shows only the first 4 characters of the token (and where it is);
+  LAN pairing hints no longer print it.
+
 ### CI
 
 - Python 3.10 with `mcp` 1.x (the `FastMCP` code path) is tested next to Windows / Python 3.11 and
