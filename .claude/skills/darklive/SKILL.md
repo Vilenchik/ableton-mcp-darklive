@@ -5,7 +5,7 @@ description: Control Ableton Live 12 through the DarkLive MCP tools (live_*). Us
 
 # Working in Ableton Live with DarkLive
 
-DarkLive gives you ~168 `live_*` tools that drive a running Ableton Live 12 through its Live
+DarkLive gives you ~186 `live_*` tools that drive a running Ableton Live 12 through its Live
 Object Model. Every mutating call is **one undo step** in Live. You cannot hear the result
 directly - you work from notes, parameters, names, level meters (`live_mixer_meters`), the two
 analysis tools (`live_theory_analyze` for MIDI, `live_audio_analyze` for audio - section 4b) and

@@ -13,8 +13,6 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 [![Ableton Live 12](https://img.shields.io/badge/Ableton%20Live-12-orange)](https://www.ableton.com/live/)
 
 [**Quick start**](#quick-start) ·
-[**Examples**](examples/) ·
-[**100+ prompts**](examples/prompts.md) ·
 [**Tool reference**](docs/TOOLS.md) ·
 [**FAQ**](#faq) ·
 [**По-русски**](README_RU.md)
@@ -31,14 +29,12 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 > **Claude:** *sets the tempo, loads the 909 Core Kit, writes the drum pattern, loads a sub
 > bass and a pad from Live's browser, writes the bassline and the chords with smooth voice
 > leading, sets the levels in dB and names everything.* — 17 tool calls, each one undo step.
-> [See every call →](examples/01-house-beat.md)
 >
 > **You:** Turn it into a full track: intro, a build-up with a clap roll and a filter sweep, the
 > drop, a breakdown, a second build and drop, and an outro. Add locators.
 >
 > **Claude:** *writes the variations into scenes, sweeps the pad's filter through the build, lays
 > out all seven sections in one call and adds the locators.*
-> [See every call →](examples/05-song-structure.md)
 
 ## Highlights
 
@@ -106,19 +102,16 @@ More flags and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## What you can ask
 
-| You say | Claude does it with | Example |
-|---|---|:---:|
-| *"Make an 8-bar house beat at 124 BPM with a 909 kit"* | drum patterns by pad name, presets from Live's browser, a bassline, chords, levels in dB | [1](examples/01-house-beat.md) |
-| *"Write a sad progression in D minor, a bassline and an arp, and check they fit"* | chords from symbols or Roman numerals, arpeggios, a theory check that finds clashes | [2](examples/02-chords-bass-arp.md) |
-| *"Load Serum 2 and design a dark Reese bass"* | 120 Serum 2 parameters without *Configure*, macros, LFO automation | [3](examples/03-serum-2-reese-bass.md) |
-| *"Find a hi-hat loop on Splice and put it on a new track"* | Splice's MCP server for search and download, DarkLive for import and warping | [4](examples/04-splice-samples.md) |
-| *"Turn this loop into a full track with a build-up and a breakdown"* | scenes, a clap roll, a filter sweep, the arrangement in one call, locators | [5](examples/05-song-structure.md) |
-| *"Check my mix against my reference track"* | meters, a bounce, LUFS and spectrum comparison, EQ, side-chain, limiter | [6](examples/06-mix-check.md) |
-| *"Connect to Live on my Windows PC"* | LAN mode with a token, discovery, file upload to the Live machine | [7](examples/07-two-computers.md) |
-| *"Rename every clip after its track and scene"* | the whole Live Object Model, batches, Python inside Live | [8](examples/08-escape-hatches.md) |
-
-More in the [prompt library](examples/prompts.md). Scripting Live from Python without Claude:
-[examples/python](examples/python/).
+| You say | Claude does it with |
+|---|---|
+| *"Make an 8-bar house beat at 124 BPM with a 909 kit"* | drum patterns by pad name, presets from Live's browser, a bassline, chords, levels in dB |
+| *"Write a sad progression in D minor, a bassline and an arp, and check they fit"* | chords from symbols or Roman numerals, arpeggios, a theory check that finds clashes |
+| *"Load Serum 2 and design a dark Reese bass"* | 120 Serum 2 parameters without *Configure*, macros, LFO automation |
+| *"Find a hi-hat loop on Splice and put it on a new track"* | Splice's MCP server for search and download, DarkLive for import and warping |
+| *"Turn this loop into a full track with a build-up and a breakdown"* | scenes, a clap roll, a filter sweep, the arrangement in one call, locators |
+| *"Check my mix against my reference track"* | meters, a bounce, LUFS and spectrum comparison, EQ, side-chain, limiter |
+| *"Connect to Live on my Windows PC"* | LAN mode with a token, discovery, file upload to the Live machine |
+| *"Rename every clip after its track and scene"* | the whole Live Object Model, batches, Python inside Live |
 
 ## How it works
 
