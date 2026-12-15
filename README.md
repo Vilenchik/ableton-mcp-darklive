@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎛️ DarkLive
+# DarkLive
 
 ### Make music in Ableton Live 12 by talking to Claude
 
@@ -9,28 +9,21 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 
 [![CI](https://github.com/Vilenchik/ableton-mcp-darklive/actions/workflows/tests.yml/badge.svg)](https://github.com/Vilenchik/ableton-mcp-darklive/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Ableton Live 12](https://img.shields.io/badge/Ableton%20Live-12-FF764D)](https://www.ableton.com/live/)
-[![MCP](https://img.shields.io/badge/MCP-server-6E56CF)](https://modelcontextprotocol.io)
-[![Claude](https://img.shields.io/badge/Claude-Code%20%7C%20Desktop-D97757?logo=claude&logoColor=white)](https://claude.ai)
-<br>
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)](#-quick-start)
-[![Tools](https://img.shields.io/badge/tools-186-2EA44F)](docs/TOOLS.md)
-[![Tests](https://img.shields.io/badge/tests-1580%2B-2EA44F)](tests/)
-[![No Max for Live](https://img.shields.io/badge/Max%20for%20Live-not%20needed-555)](#-faq)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
+[![Ableton Live 12](https://img.shields.io/badge/Ableton%20Live-12-orange)](https://www.ableton.com/live/)
 
-[**Quick start**](#-quick-start) ·
+[**Quick start**](#quick-start) ·
 [**Examples**](examples/) ·
 [**100+ prompts**](examples/prompts.md) ·
 [**Tool reference**](docs/TOOLS.md) ·
-[**FAQ**](#-faq) ·
+[**FAQ**](#faq) ·
 [**По-русски**](README_RU.md)
 
 </div>
 
 ---
 
-## 💬 What it feels like
+## What it feels like
 
 > **You:** Make an 8-bar house beat at 124 BPM: a 909 kit, an off-beat sub bass on Am–F–C–G and
 > a warm pad playing the chords. Keep the levels sensible.
@@ -47,76 +40,18 @@ devices, plug-ins, automation, arrangement, mixing and audio analysis.
 > out all seven sections in one call and adds the locators.*
 > [See every call →](examples/05-song-structure.md)
 
-## ✨ Highlights
+## Highlights
 
-<table>
-<tr>
-<td width="50%" valign="top">
+- **All of Live its API allows.** 186 tools over 204 commands: transport, tracks, clips, notes, devices, racks, browser, arrangement, scenes, locators, routing, recording — plus raw access to the Live Object Model.
+- **Thinks like a producer.** Drum patterns by pad name, chords from symbols or Roman numerals with voice leading, arps and basslines from a progression, swing and humanize, values in dB, Hz and ms.
+- **Big plug-ins, every knob.** Serum 2, FabFilter Pro-Q 4, iZotope Ozone & Neutron, RC-20, ShaperBox, Valhalla — without clicking *Configure* for each parameter. [Tested plug-ins →](docs/PLUGINS.md)
+- **Ears, of a kind.** Music-theory check (key, chords, clashes) and audio analysis of a bounce: LUFS, true peak, spectrum, stereo width, tempo and key — optionally against your reference track.
+- **Real arrangement automation.** Filter sweeps, tempo ramps and send throws recorded into Arrangement lanes in real time, plus envelopes and LFO shapes in Session clips.
+- **Safe to try.** Every change is one undo step. Delete tools only preview until you confirm. Token-protected connection, read-only mode, Python-in-Live off by default.
+- **Two computers.** Claude on your laptop, Live on the studio PC — Mac and Windows mixed, with LAN discovery and file upload.
+- **Splice in the same chat.** Search and download with Splice's official MCP server, then DarkLive imports, warps and places the sounds.
 
-**🎹 All of Live its API allows**<br>
-186 tools over 204 commands: transport, tracks, clips, notes, devices, racks, browser,
-arrangement, scenes, locators, routing, recording — plus raw access to the Live Object Model.
-
-</td>
-<td width="50%" valign="top">
-
-**🧠 Thinks like a producer**<br>
-Drum patterns by pad name, chords from symbols or Roman numerals with voice leading, arps and
-basslines from a progression, swing and humanize, values in dB, Hz and ms.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-**🔌 Big plug-ins, every knob**<br>
-Serum 2, FabFilter Pro-Q 4, iZotope Ozone & Neutron, RC-20, ShaperBox, Valhalla — without
-clicking *Configure* for each parameter. [Tested plug-ins →](docs/PLUGINS.md)
-
-</td>
-<td valign="top">
-
-**👂 Ears, of a kind**<br>
-Music-theory check (key, chords, clashes) and audio analysis of a bounce: LUFS, true peak,
-spectrum, stereo width, tempo and key — optionally against your reference track.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-**📈 Real arrangement automation**<br>
-Filter sweeps, tempo ramps and send throws recorded into Arrangement lanes in real time, plus
-envelopes and LFO shapes in Session clips.
-
-</td>
-<td valign="top">
-
-**🛡️ Safe to try**<br>
-Every change is one undo step. Delete tools only preview until you confirm. Token-protected
-connection, read-only mode, Python-in-Live off by default.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-**🖥️ Two computers**<br>
-Claude on your laptop, Live on the studio PC — Mac and Windows mixed, with LAN discovery and
-file upload.
-
-</td>
-<td valign="top">
-
-**🎧 Splice in the same chat**<br>
-Search and download with Splice's official MCP server, then DarkLive imports, warps and places
-the sounds.
-
-</td>
-</tr>
-</table>
-
-## 🚀 Quick start
+## Quick start
 
 **You need:** Ableton Live 12 (any edition), Python 3.10+ ([python.org](https://www.python.org/downloads/),
 or let the installer fetch it with [uv](https://docs.astral.sh/uv/) and `--uv`), and Claude
@@ -164,13 +99,12 @@ Restart Claude Desktop or open a new Claude Code session and ask *"run live_stat
 > *Make a 4-bar house beat at 124 BPM with a 909 kit, a sub bass following Am–F–C–G and a pad
 > on the chords, then loop it.*
 
-> [!TIP]
-> **Claude Desktop:** upload the skill the installer built — **Settings → Capabilities → Skills →
-> Upload skill →** `~/.darklive/darklive-skill.zip`. Claude Code picks it up automatically.
-> Re-run the installer after `git pull` to update: it keeps your token and settings.
-> More flags and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
+**Claude Desktop:** upload the skill the installer built — **Settings → Capabilities → Skills →
+Upload skill →** `~/.darklive/darklive-skill.zip`. Claude Code picks it up automatically.
+Re-run the installer after `git pull` to update: it keeps your token and settings.
+More flags and manual setup: [docs/INSTALL.md](docs/INSTALL.md).
 
-## 🎯 What you can ask
+## What you can ask
 
 | You say | Claude does it with | Example |
 |---|---|:---:|
@@ -186,14 +120,14 @@ Restart Claude Desktop or open a new Claude Code session and ask *"run live_stat
 More in the [prompt library](examples/prompts.md). Scripting Live from Python without Claude:
 [examples/python](examples/python/).
 
-## 🏗️ How it works
+## How it works
 
 ```mermaid
 flowchart LR
-    C["🤖 Claude<br/>Code · Desktop · any MCP client"]
+    C["Claude<br/>Code · Desktop · any MCP client"]
     M["darklive-mcp<br/>MCP server · Python 3.10+<br/>186 tools"]
     R["DarkLive Remote Script<br/>inside Ableton Live 12<br/>runs on Live's main thread"]
-    S["🎧 Splice MCP<br/>(official, optional)"]
+    S["Splice MCP<br/>(official, optional)"]
     C -- "stdio (MCP)" --> M
     M -- "TCP JSON · :9879 · token" --> R
     R -. "UDP discovery · :9889" .-> M
@@ -210,7 +144,7 @@ flowchart LR
 Design and wire protocol: [ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
 [PROTOCOL.md](docs/PROTOCOL.md).
 
-## 🧰 Tools
+## Tools
 
 186 tools named `live_<area>_<verb>`. Full reference with every argument:
 [docs/TOOLS.md](docs/TOOLS.md) (generated from the code).
@@ -260,7 +194,7 @@ the musical side (song structure, energy, build-ups, transitions, effect chains,
 
 </details>
 
-## 🔌 Plug-ins
+## Plug-ins
 
 Live shows **none** of a big plug-in's parameters after loading (Serum 2: 0 of 2623) — only what
 its *Configure* list holds, and Live's API cannot add to it. DarkLive writes a rack preset that
@@ -279,7 +213,7 @@ Any other VST3: `live_plugin_param_map(plugin=...)` once, then expose. Up to 128
 rack; AU and VST2 need Live's *Configure* button.
 Details: [PLUGINS.md](docs/PLUGINS.md) · [PLUGIN_RACKS.md](docs/PLUGIN_RACKS.md).
 
-## 🖥️ Two computers
+## Two computers
 
 <details>
 <summary><b>Live on one machine, Claude on another (Mac ↔ Windows)</b></summary>
@@ -307,7 +241,7 @@ Everything else: [docs/NETWORK.md](docs/NETWORK.md).
 
 </details>
 
-## 🎧 Splice
+## Splice
 
 <details>
 <summary><b>Samples from Splice in the same conversation</b></summary>
@@ -323,7 +257,7 @@ hand; `live_splice_setup_info` explains the setup from inside Claude.
 
 </details>
 
-## ⚠️ Limitations
+## Limitations
 
 These are limits of Live's Python API, not of DarkLive. Alternatives:
 [LIVE_API_NOTES.md](docs/LIVE_API_NOTES.md).
@@ -339,7 +273,7 @@ These are limits of Live's Python API, not of DarkLive. Alternatives:
 - Claude cannot hear: it reads meters, notes and parameters and measures bounces with
   `live_audio_analyze`.
 
-## ❓ FAQ
+## FAQ
 
 <details>
 <summary><b>Which Live versions and editions work?</b></summary>
@@ -413,7 +347,7 @@ parameters, where `Log.txt` lives: [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 `python tests/integration_check.py` checks a real Live end to end and cleans up after itself.
 </details>
 
-## 🛠️ Development
+## Development
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e "mcp_server[dev]"
@@ -429,7 +363,7 @@ python3 -m venv .venv && .venv/bin/pip install -e "mcp_server[dev]"
 **Contributing:** issues and pull requests are welcome. Run the tests before sending a change and
 include the Live version and OS in bug reports (`live_status` prints both).
 
-## 📄 License
+## License
 
 [MIT](LICENSE) © 2026 [Vilenchik](https://github.com/Vilenchik)
 
