@@ -21,6 +21,9 @@ Remote Script share one version number.
 
 ### Fixed
 
+- `live_automation_record`: the transport kept playing after a pass on Live 12.4.6 (Live ignored the
+  first `stop_playing()` right after Arrangement Record went off). The recorder now stops again until
+  the transport really stops, and reports it if it will not.
 - Valhalla plug-ins set by display text while the transport plays: the plug-in redraws its text a
   few ms after a write, so the write-and-read search failed ("4.00 s … 4.00 s") or silently landed
   on a wrong value. The search now measures the delay with one probe write and waits for the

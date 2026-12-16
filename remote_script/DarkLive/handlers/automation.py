@@ -1597,6 +1597,8 @@ def automation_copy(ctx, parameter, targets, track=None, slot=None, clip=None, d
 _RECORDER = {"current": None, "last": None, "counter": 0}
 #: Ticks to wait for playback to reach the range (count-in included) before giving up.
 _RECORD_WAIT_TICKS = 400
+#: Extra stop_playing() calls after a pass when Live keeps playing.
+_STOP_RETRIES = 10
 #: Longest range one recording may cover (beats) — keeps a mistake from running for hours.
 _RECORD_MAX_BEATS = 4096.0
 
@@ -1636,6 +1638,7 @@ class _Recording(object):
         self.begin = begin
         self.phase = "arming"
         self.outcome = None
+        self.stop_retries = 0
         self.error = None
         self.writes = 0
         self.last_value = None
@@ -1768,7 +1771,21 @@ class _Recording(object):
             return
         if self.phase == "restoring":
             self.restore()
+            self.phase = "settling"
+            return
+        if self.phase == "settling":
+            # Live 12.4.6 sometimes ignores the first stop_playing() right after Arrangement
+            # Record goes off (the transport kept playing after a pass): stop until it does.
+            if compat.safe_getattr(song, "is_playing", False):
+                self.stop_retries += 1
+                if self.stop_retries <= _STOP_RETRIES:
+                    song.stop_playing()
+                    return
+                self.error = (self.error + "; " if self.error else "") + \
+                    "the transport is still playing — stop it by hand"
             self.phase = self.outcome or "done"
+            if _RECORDER.get("current") is self:
+                _RECORDER["current"] = None
 
     def _write(self, now):
         value = _curve_value(self.points, min(max(now, self.start), self.end), self.mode)
@@ -1808,7 +1825,7 @@ class _Recording(object):
             _RECORDER["current"] = None
 
     def abort(self, reason):
-        if self.phase in ("done", "aborted", "failed", "stopping", "restoring"):
+        if self.phase in ("done", "aborted", "failed", "stopping", "restoring", "settling"):
             return
         self.error = reason
         self._finish("aborted")

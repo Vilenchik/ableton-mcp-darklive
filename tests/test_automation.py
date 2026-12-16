@@ -900,7 +900,7 @@ def test_record_arrangement_automation(bridge, song):
         assert dict(seen)[5.0] == pytest.approx(325.0) and dict(seen)[8.0] == 1000.0
         assert dict(seen)[3.0] == 800.0             # untouched during the preroll
         assert gestures == [("begin", 4.0), ("end", 8.0)]
-        for _ in range(3):
+        for _ in range(4):                           # stopping -> restoring -> settling -> done
             bridge.update_display()
         status = run(bridge, "automation.record_status")
         assert status["phase"] == "done" and status["finished"] is True
@@ -911,6 +911,40 @@ def test_record_arrangement_automation(bridge, song):
         assert song.start_time == 50.0
     finally:
         type(param).begin_gesture, type(param).end_gesture = original_begin, original_end
+
+
+def test_record_stops_the_transport_even_when_live_ignores_the_first_stop(bridge, song, monkeypatch):
+    """Live 12.4.6 kept playing after a pass: the recorder stops again until it really stops."""
+    calls = []
+    real_stop = type(song).stop_playing
+
+    def flaky_stop(self):
+        calls.append(self.current_song_time)
+        if len(calls) > 1:                           # the first stop is ignored
+            real_stop(self)
+
+    monkeypatch.setattr(type(song), "stop_playing", flaky_stop)
+    run(bridge, "automation.record", track="Bass", parameter="Filter Freq",
+        points=[[4, 100], [8, 1000]], preroll=1)
+    bridge.update_display()                          # arming
+    _record_ticks(bridge, song, 3.0, 9.0)
+    for _ in range(5):
+        bridge.update_display()
+    status = run(bridge, "automation.record_status")
+    assert status["phase"] == "done" and "error" not in status
+    assert song.is_playing is False and len(calls) == 2
+
+
+def test_record_reports_a_transport_that_will_not_stop(bridge, song, monkeypatch):
+    monkeypatch.setattr(type(song), "stop_playing", lambda self: None)
+    run(bridge, "automation.record", track="Bass", parameter="Filter Freq",
+        points=[[4, 100], [8, 1000]], preroll=1)
+    bridge.update_display()
+    _record_ticks(bridge, song, 3.0, 9.0)
+    for _ in range(20):
+        bridge.update_display()
+    status = run(bridge, "automation.record_status")
+    assert status["phase"] == "done" and "stop it by hand" in status["error"]
 
 
 def test_record_shape_on_the_master_tempo_and_stop(bridge, song):
