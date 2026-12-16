@@ -472,3 +472,42 @@ def test_cutoff_law_matches_serum_display():
     # Serum's Freq display read through Live (same for all types but "Add Bass")
     for x, hz in ((0.1, 18), (0.3, 88), (0.5, 425), (0.7, 2064), (0.9, 10025)):
         assert P.cutoff_to_hz(x) == pytest.approx(hz, rel=4e-3, abs=0.6)
+
+
+# --------------------------------------------------------------------------- pitch amounts
+
+@pytest.mark.parametrize("dest, amount, bipolar, expected", [
+    ("A Semi", "-12 st", False, -50.0), ("A Semi", "+7 st", False, 7 / 24 * 100),
+    ("A Coarse", "-12 st", False, -9.375), ("B Crs", "1 st", False, 0.78125),
+    ("A Coarse", "+64 st", True, 100.0), ("C Fine", "50 ct", False, 25.0),
+    ("A Fine", "10 ct", True, 10.0), ("A Octave", "-1 oct", False, -12.5),
+    ("A Semi", "-25 %", False, -25.0), ("A Semi", -25, False, -25.0),
+])
+def test_mod_amount_in_semitones(dest, amount, bipolar, expected):
+    built = P.build_patch({"mod": [{"source": "Env 2", "dest": dest, "amount": amount,
+                                    "bipolar": bipolar}]})
+    _header, body = codec.decode(built.processor)
+    assert body["ModSlot0"]["plainParams"]["kParamAmount"] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("dest, amount, message", [
+    ("Filter 1 Cutoff", "3 st", "needs a pitch destination"),
+    ("Master Tuning", "2 st", "range in st is not known"),
+    ("A Semi", "25 st", "beyond the range"),
+    ("A Coarse", "200 st", "beyond the range"),
+    ("A Semi", "7 Hz", "use %"),
+])
+def test_mod_amount_pitch_errors(dest, amount, message):
+    with pytest.raises(P.PatchError, match=message):
+        P.build_patch({"mod": [{"source": "LFO 1", "dest": dest, "amount": amount}]})
+
+
+def test_describe_shows_pitch_amounts():
+    built = P.build_patch({"mod": [
+        {"source": "Env 2", "dest": "A Semi", "amount": "-12 st"},
+        {"source": "Env 2", "dest": "A Coarse", "amount": "+7 st"},
+        {"source": "LFO 1", "dest": "B Fine", "amount": "10 ct", "bipolar": True},
+        {"source": "LFO 1", "dest": "Filter 1 Cutoff", "amount": 30}]})
+    _header, body = codec.decode(built.processor)
+    mods = P.describe_state(body)["mod"]
+    assert [m.get("amount_pitch") for m in mods] == ["-12 st", "7 st", "±10 ct", None]

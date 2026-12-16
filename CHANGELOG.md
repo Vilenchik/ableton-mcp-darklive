@@ -18,6 +18,12 @@ Remote Script share one version number.
   given; `"sync": true|false` sets the BPM/MS switch (`kParamBeatSync`, absent = BPM).
 - Serum filter cutoff in Hz: the law is refitted to Serum's own display (136.81 semitones over
   0..1, was 136.6 — about 1 % off at the top). "Add Bass" has its own 40–771 Hz scale (documented; its state name is unknown, so "Hz" is not converted for it).
+- `live_serum_patch` mod `amount` with units was read as a plain %: `"-12 st"` gave −12 %
+  (about −3 st on Semi). Pitch dests now take `"-12 st"`, `"+7 st"`, `"50 ct"`, `"1 oct"`,
+  converted by the dest's span (Coarse ±64 st, Semi ±12 st, Octave ±4 oct, Fine ±100 ct; bipolar =
+  peak of the swing); other units or non-pitch dests fail. New dest names `A Coarse` / `A Crs`
+  (CoarsePit); `A Semi` stays the ±12 st Semi knob. Master Tuning takes % only (span unknown).
+  `live_serum_describe` shows `amount_pitch` for these slots.
 - `live_serum_describe`: units next to the plain values (osc level and env sustain in dB, env
   times and porta in ms, FX level in dB, delay time as a division or ms) and guessed names for
   mod sources 21, 22, 23 and 38.

@@ -87,13 +87,15 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                    {"source": "Macro 1", "dest": "Reverb Wet", "amount": 60,
                     "aux": "Mod Wheel", "curve": 30}],
              sources: Env 1-4, LFO 1-10, Macro 1-8, Velocity, Note, Mod Wheel, Aftertouch;
-             dests: "A|B|C <Level|Pan|Octave|Semi|Fine|Unison|Detune|Blend|Width|WT Pos|
+             dests: "A|B|C <Level|Pan|Octave|Semi|Coarse|Fine|Unison|Detune|Blend|Width|WT Pos|
              Warp|Warp 2|Phase>", "Noise Level|Pitch", "Sub Level", "Filter 1|2 <Cutoff|Res|
              Drive|Var|Mix|Level>", "Env n <Attack..Release>", "LFO n <Rate|Smooth|Rise|
              Delay|Phase>", "Macro n", "<FX type> <param>" ("Delay Wet", "Reverb Size"),
              "FX main|bus1|bus2 <n> <param>", "A Bus1", "Main Vol", "Porta Time",
              "Master Tuning", "Env Scaling", "LFO Scaling". amount = -100..100 % of the dest
-             range (Fine: 10 bipolar = ±10 ct).
+             span (Fine: 10 bipolar = ±10 ct), or for pitch dests "-12 st", "+7 st", "50 ct",
+             "1 oct": Coarse ±64 st, Semi ±12 st (span 24: "-12 st" = -50 %), Octave ±4 oct,
+             Fine ±100 ct; bipolar = peak of the swing. Not for Master Tuning (span unknown).
            "fx": {"main": [{"type": "distortion", "mode": "downsample", "drive": 40,
                             "mix": 70},
                            {"type": "delay", "time": "310 ms", "feedback": 40, "mix": 20,

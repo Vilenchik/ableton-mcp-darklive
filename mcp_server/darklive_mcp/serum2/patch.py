@@ -1088,6 +1088,46 @@ def parse_dest(state: State, value: Any) -> tuple[str, int, int, str]:
                      % value)
 
 
+_PITCH_UNITS = {"st": 1.0, "semi": 1.0, "semis": 1.0, "semitone": 1.0, "semitones": 1.0,
+                "ct": 0.01, "cent": 0.01, "cents": 0.01, "oct": 12.0, "octave": 12.0,
+                "octaves": 12.0}
+
+
+def mod_amount(dest_type: str, param: str, value: Any, bipolar: bool = False,
+               what: str = "mod") -> float:
+    """kParamAmount (-100..100 % of the dest span) for an amount, also in st / ct / oct.
+
+    A pitch amount is the shift at the source's maximum: "-12 st" on Semi moves the pitch down
+    12 semitones. With ``bipolar`` it is the peak of the swing (Serum spreads a bipolar amount
+    over both sides, so "±1 st" needs twice the unipolar amount).
+    """
+    number, unit = _split(value)
+    if unit in ("", "%"):
+        amount = number
+    elif unit in _PITCH_UNITS:
+        span = S.PITCH_SPAN_ST.get((dest_type, param))
+        if span is None:
+            raise PatchError("%s: %r needs a pitch destination (Osc Coarse ±64 st, Semi ±12 st, "
+                             "Octave ±4 oct, Fine ±100 ct); %s %s takes a %% amount%s"
+                             % (what, value, dest_type, param,
+                                " (its range in st is not known)" if param == "MasterTuning"
+                                else ""))
+        amount = number * _PITCH_UNITS[unit] / span * 100.0 * (2.0 if bipolar else 1.0)
+        if abs(amount) > 100.0 + 1e-9:
+            limit = span / (2.0 if bipolar else 1.0)
+            raise PatchError("%s: %r is beyond the range of %s %s (at most ±%g st%s)"
+                             % (what, value, dest_type, param, limit,
+                                " bipolar" if bipolar else ""))
+        amount = max(-100.0, min(100.0, amount))
+    else:
+        raise PatchError("%s: amount %r: use %% (or a plain number), or st / ct / oct for pitch"
+                         % (what, value))
+    if not math.isfinite(amount) or not -100.0 <= amount <= 100.0:
+        raise PatchError("%s: amount must be -100..100 (%% of the dest range), got %r"
+                         % (what, value))
+    return amount
+
+
 def _mod_section(state: State, mods: list[Any]) -> list[str]:
     proc, done = state.processor, []
     free = [i for i in range(64) if not isinstance(proc["ModSlot%d" % i].get("source"), list)
@@ -1107,9 +1147,8 @@ def _mod_section(state: State, mods: list[Any]) -> list[str]:
         aux = parse_source(mod["aux"]) if mod.get("aux") not in (None, "", "none") else 0
         dest_type, dest_id, param_id, param = parse_dest(state, mod.get("dest"))
         params: dict[str, Any] = {}
-        amount = float(_split(mod.get("amount", 100))[0])
-        if not -100.0 <= amount <= 100.0:
-            raise PatchError("mod[%d] amount must be -100..100 (%% of the dest range)" % n)
+        amount = mod_amount(dest_type, param, mod.get("amount", 100),
+                            bool(mod.get("bipolar")), "mod[%d] %s" % (n, mod.get("dest")))
         params["kParamAmount"] = amount
         if mod.get("bipolar"):
             params["kParamBipolar"] = 1.0
@@ -1332,7 +1371,19 @@ def describe_state(body: dict[str, Any]) -> dict[str, Any]:
         params = module.get("plainParams") if isinstance(module.get("plainParams"), dict) \
             else {}
         source = module.get("source") or [0, 0]
+        span = S.PITCH_SPAN_ST.get((module["destModuleTypeString"],
+                                    module.get("destModuleParamName", "")[6:]))
+        pitch = {}
+        if span and isinstance(params.get("kParamAmount", 0.0), (int, float)):
+            shift = params.get("kParamAmount", 0.0) / 100.0 * span
+            if params.get("kParamBipolar"):
+                shift /= 2.0
+            pitch = {"amount_pitch": ("±" if params.get("kParamBipolar") else "") + (
+                "%g ct" % round(abs(shift) * 100 if params.get("kParamBipolar") else shift * 100, 2)
+                if span <= 2 else "%g st" % round(abs(shift) if params.get("kParamBipolar")
+                                                  else shift, 3))}
         mods.append({"slot": slot + 1, "source": _label_source(source[0]),
+                     **pitch,
                      **({"aux": _label_source(source[1])} if source[1:2] and source[1] else {}),
                      "dest": "%s %d %s" % (module["destModuleTypeString"],
                                            module["destModuleID"],

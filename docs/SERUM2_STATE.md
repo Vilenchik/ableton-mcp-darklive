@@ -109,10 +109,24 @@ Codes 19, 20, 24 and 33–59 are rare (≤ 50 slots each) and stay `source N`.
 FX destinations: `destModuleTypeString` is the module (`FXDelay`, …) and `destModuleID` = rack × 100 +
 position. Parameter ids per module are in `serum2/schema.py: FX_PARAMS`.
 
-**Slot values.** `kParamAmount` is −100..100 % of the destination range (Fine ±100 ct, so 10 bipolar
-gives ±10 ct). The other values are `kParamBipolar`, `kParamCurveIn/Out`, `kParamOut`,
+**Slot values.** `kParamAmount` is −100..100 % of the destination's full span. A bipolar slot spreads
+the same span over both sides (Fine ±100 ct, so 10 bipolar gives ±10 ct). The other values are `kParamBipolar`, `kParamCurveIn/Out`, `kParamOut`,
 `kParamAuxInverted`, `kParamBypass` and `kParamSmoothRise/Fall`.
 
+**Pitch amounts.** For pitch destinations a patch may give the amount in st, ct or oct; it is the
+shift at the source's maximum (for a bipolar slot, the peak of the swing, so the % is doubled):
+
+| Destination (patch name) | kParam | Span | 1 unit = |
+|---|---|---|---|
+| `A Coarse` / `A Crs` | `CoarsePit` | −64..+64 st (128) | 1 st = 0.78125 % (most factory Coarse amounts sit on this 1/128 grid) |
+| `A Semi` / `A Sem` | `Pitch` (the SEM knob) | −12..+12 st (24) | 1 st = 4.1667 %: "-12 st" = −50 % |
+| `A Octave` | `Octave` | −4..+4 oct (96 st) | 1 st = 1.0417 %, 1 oct = 12.5 % |
+| `A Fine` | `Fine` | −100..+100 ct (2 st) | 1 ct = 0.5 % |
+| `Master Tuning` | Global 1 | unknown | % only (st is refused) |
+
+The spans come from the knob ranges (`params.json`) and the factory amounts; the bipolar doubling is
+inferred from Serum's centered range display and was not measured in the Serum window.
+`live_serum_describe` adds `amount_pitch` ("-12 st", "±10 ct") to these slots.
 ## Units (plain values, calibrated)
 
 | Parameter | Plain value |

@@ -143,7 +143,8 @@ OSC_ALIASES = {
     "on": "Enable", "enable": "Enable", "enabled": "Enable", "level": "Volume",
     "volume": "Volume", "vol": "Volume", "pan": "Pan", "octave": "Octave", "oct": "Octave",
     "semi": "Pitch", "semitones": "Pitch", "pitch": "Pitch", "fine": "Fine",
-    "coarse": "CoarsePit", "coarsepitch": "CoarsePit", "ratio": "PitchRatio",
+    "coarse": "CoarsePit", "coarsepitch": "CoarsePit", "crs": "CoarsePit", "sem": "Pitch",
+    "ratio": "PitchRatio",
     "hzoffset": "HzOffset", "pitchtrack": "PitchTrack", "keytrack": "PitchTrack",
     "unison": "Unison", "voices": "Unison", "stack": "UnisonStack", "unisonstack": "UnisonStack",
     "detune": "Detune", "blend": "DetuneWid", "unisonblend": "DetuneWid",
@@ -417,3 +418,18 @@ LEVEL_MAX_DB = 40.0 * math.log10(2.0)  # 12.04 dB at 1.0
 #: factory presets (21/22: per-note Fine and Wavetable position, 23: Pan, 38: Master Tuning)
 GUESSED_SOURCES = {21: "Note-on Random 1?", 22: "Note-on Random 2?", 23: "Alternate?",
                    38: "Pitch Bend?"}
+
+# --------------------------------------------------------------------------------------
+# mod amount in pitch units
+# --------------------------------------------------------------------------------------
+
+#: full span in semitones of the pitch destinations: kParamAmount is a % of the span, so
+#: Coarse (CoarsePit, -64..+64 st) has 1 st = 100/128 = 0.78125 % (the grid most factory Coarse
+#: amounts sit on), Semi (Pitch, -12..+12) 1 st = 4.1667 %, Octave (-4..+4 oct) 1 st = 1.0417 %,
+#: Fine (-100..+100 ct) 1 ct = 0.5 %. Master Tuning: span unknown, so no pitch units for it.
+PITCH_SPAN_ST: dict[tuple[str, str], float] = {
+    ("Oscillator", "CoarsePit"): 128.0,
+    ("Oscillator", "Pitch"): 24.0,
+    ("Oscillator", "Octave"): 96.0,
+    ("Oscillator", "Fine"): 2.0,
+}
