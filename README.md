@@ -145,34 +145,53 @@ Technical details: [ARCHITECTURE.md](docs/ARCHITECTURE.md) · [PROTOCOL.md](docs
 
 ## Plug-ins
 
-Live hides the parameters of big plug-ins until you add them by hand with *Configure*.
-DarkLive does it for you: `live_plugin_expose` loads the plug-in with the parameters you need,
-then they are set like any other (`"Filter 1 Freq": "800 Hz"`).
+Ask for plug-ins the way you ask for Live's own devices: by name, with real units.
 
-| Works right away | Through `live_plugin_expose` |
+> Put Pro-Q 4 on the vocal and cut 300 Hz by 3 dB. Add Valhalla Supermassive, 25 % wet,
+> and finish the master with Ozone 12 Maximizer at -1 dB ceiling.
+
+Live normally hides a plug-in's parameters until you add them by hand with *Configure*.
+DarkLive does that for you.
+
+| Plug-in | What you get |
 |---|---|
-| Valhalla, iZotope Neoverb and Relay, all Live devices | Serum 2, FabFilter Pro-Q 4, iZotope Ozone 12, Neutron 5, Trash, Glitch 2, RC-20 Retro Color v2, ShaperBox 3 |
+| **Serum 2** | Whole patches written for you, FX and modulation included (below) |
+| FabFilter Pro-Q 4, iZotope Ozone 12, Neutron 5 and their 31 modules, Trash, Glitch 2, XLN RC-20, ShaperBox 3 | Parameters exposed automatically, no Configure |
+| Valhalla, iZotope Neoverb and Relay, every Live device | Work right away |
+| Any other VST3 | Map it once with `live_plugin_param_map` |
 
-Other VST3 plug-ins: map them once with `live_plugin_param_map`. Details: [docs/PLUGINS.md](docs/PLUGINS.md).
+Details: [docs/PLUGINS.md](docs/PLUGINS.md).
 
-### Serum 2: whole patches
+### Serum 2: full sound design
 
-Exposed parameters reach only Serum's knobs. `live_serum_patch` writes the whole sound instead:
-oscillators and wavetables, filters, envelopes, LFOs, the mod matrix, the FX rack,
-Global/Voice Control and named macros. It then loads the patch on a track and saves it as a
-`.SerumPreset`. `live_serum_describe` reads any Serum 2 preset, the factory ones included.
-In `live_chain_apply` a Serum patch is one `patch` step.
+Describe the sound and Claude builds the whole patch, not just a few knobs: oscillators and
+wavetables, filters, envelopes, LFOs, the mod matrix, the FX rack, Global settings and named
+macros. The patch loads on a track and is saved as a `.SerumPreset` you can open in Serum.
+
+> Make a hardwave lead in Serum 2: three detuned saws, a 24 dB low-pass that opens on every note,
+> an LFO on the wavetable position, dotted 1/8 delay and a big reverb. Put cutoff and FX mix on macros.
+
+- **Learn from presets.** `live_serum_describe` reads any Serum 2 preset, factory ones included,
+  so Claude can start from a sound you like.
+- **Musical values.** `"800 Hz"`, `"-6 dB"`, `"1/8D"`, `"20 ms"`: no raw 0..1 numbers.
+- **Part of a chain.** In `live_chain_apply` a Serum patch is one step, next to your effects.
+
+<details>
+<summary>What the patch looks like</summary>
 
 ```json
-{"name": "Dark Lead", "osc": {"A": {"wavetable": "Basic Shapes", "unison": 4, "detune": 0.15}},
+{"name": "Dark Lead",
+ "osc":    {"A": {"wavetable": "Basic Shapes", "unison": 4, "detune": 0.15}},
  "filter": {"1": {"type": "MG Low 24", "cutoff": "800 Hz", "res": 30}},
- "mod": [{"source": "Env 2", "dest": "Filter 1 Cutoff", "amount": 40},
-         {"source": "LFO 1", "dest": "Delay Feedback", "amount": 20}],
- "fx": {"main": [{"type": "delay", "time": "1/8D", "mix": 20},
-                 {"type": "reverb", "size": 70, "mix": 30}]}}
+ "mod":    [{"source": "Env 2", "dest": "Filter 1 Cutoff", "amount": 40},
+            {"source": "LFO 1", "dest": "Delay Feedback", "amount": 20}],
+ "fx":     {"main": [{"type": "delay", "time": "1/8D", "mix": 20},
+                     {"type": "reverb", "size": 70, "mix": 30}]},
+ "macros": {"1": {"name": "CUTOFF"}}}
 ```
 
 State format: [docs/SERUM2_STATE.md](docs/SERUM2_STATE.md).
+</details>
 
 ## Limitations
 
