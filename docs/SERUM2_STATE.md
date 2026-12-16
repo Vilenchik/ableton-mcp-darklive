@@ -117,7 +117,7 @@ gives ±10 ct). The other values are `kParamBipolar`, `kParamCurveIn/Out`, `kPar
 
 | Parameter | Plain value |
 |---|---|
-| Filter cutoff (voice and FX Filter) | 0..1, f = 8.1758 · 2^(x · 136.6 / 12) Hz (0.5 → 425 Hz) |
+| Filter cutoff (voice and FX Filter) | 0..1 = the VST3 normalized value, f = 8.1758 · 2^(x · 136.81 / 12) Hz: 0.1 → 18, 0.3 → 88, 0.5 → 425, 0.7 → 2064, 0.9 → 10025 Hz, 1.0 → 22.1 kHz (Live shows 22050). Read from Serum's parameter display through Live at 11 points for each of the 107 filter types (Filter 1 Type is a 0..1 parameter, type n = n/106): one law for all of them except Add Bass, f = 40 · (771/40)^x. Serum's own window may label some types differently (MG Low 6, see Limits) |
 | Res / Drive / Var / Wet / FX mix | 0..100 % |
 | Filter Level, FX `LevelOut` | dB = 40 · log10(2x): 0.5 = 0 dB, 0.25 = −12 dB, 1.0 = +12.04 dB (read from the Filter Level display; the FX slots show no units in Live) |
 | Env A / H / D / R | seconds |
@@ -138,6 +138,7 @@ gives ±10 ct). The other values are `kParamBipolar`, `kParamCurveIn/Out`, `kPar
 | LFO smooth | 0..100 |
 | LFO phase | degrees |
 | LFO shape | `curveData` with `kParamDefaultMode` 0. `{}` = triangle (default). `kParamType` Lorenz / Rossler / RandomSH / Path. `kParamMode` Free / Envelope (default: retrig) |
+| Delay BPM/MS switch | `kParamBeatSync`: absent = BPM (default), 0.0 = MS. Factory chains in ms all carry 0.0, synced ones leave it out; confirmed in the Serum window (310 ms showed MS, the calibration patches BPM) |
 | Delay TimeL/R, sync off (`kParamBeatSync` 0) | seconds |
 | Delay TimeL/R, synced (default) | stepped: 1/128 0.002, 1/64 0.005, 1/32 0.0125, 1/16 0.025, 1/8 0.0387, 1/4 0.0832, 1/2 0.135, bar 0.25, 2 bars 0.35, 4 bars 0.75 (each value read back in the Serum window; 1/8 shows for 0.0325–0.06, 1/4 for 0.07–0.1) |
 | Delay OffsetL/R | multiplier of the time: 1.5 shows as "Dot", 1.3333 "Trip", 0.6667 "Trip 1/2" (= a true triplet, 2/3 of the division) |
@@ -164,7 +165,9 @@ sustain or volume; any other text that is not a number is an error.
 **Delay times in a patch.** `"time"` sets both channels unless `"timer"` is given too. A time in
 ms or s turns sync off. A division (`"1/8"`, `"1/8D"` or `"1/8 dotted"`, `"1/4T"`, `"1 bar"`,
 `"2 bars"`, `"4 bars"`) turns sync on and sets the channel offset (dotted 1.5, triplet 2/3). One
-channel synced and the other in ms is refused, because Serum has one BPM/MS switch.
+channel synced and the other in ms is refused, because Serum has one BPM/MS switch. `"sync": true`
+/ `false` sets the switch explicitly and must agree with the time if one is given.
+`live_serum_describe` shows `units.sync` = BPM or MS.
 
 ## Content files
 
@@ -183,5 +186,9 @@ DarkLive looks in `~/Documents/Xfer/Serum 2 Presets` (and the `%PUBLIC%` / `/Lib
   value is shown as the nearest division (`~1/8` in `live_serum_describe`). Mod sources 19, 20,
   24 and 33+ are not decoded, and 21/22/23/38 are guesses. The FX output level law is the
   Filter Level law (the FX knobs show no units through Live). The `raw` section reaches any key.
+- Cutoff: the law above is what Serum's VST3 parameter displays. A report from Live says the Serum
+  window shows other numbers for MG Low 6 (plain 0.58 shown as 3000 Hz, where the parameter says
+  800 Hz); that window was not read here, so per-type labels of the GUI are not mapped yet. FX
+  Filter uses the same plain scale (its slots show no Hz through Live).
 - Granular, MultiSample, Sample and Spectral oscillators, the arpeggiator and the clip player are
   reachable only through `raw`.

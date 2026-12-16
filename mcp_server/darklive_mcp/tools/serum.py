@@ -106,7 +106,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
              "params": {"kParamX": v} raw; "bypass": true. "level" in dB (0 dB = 0.5,
              max +12 dB). Delay "time" sets both channels unless "timer" is given:
              "310 ms" (sync off) or a division "1/8", "1/8D" (dotted), "1/4T" (triplet),
-             "1 bar", "2 bars", "4 bars" (sync on).
+             "1 bar", "2 bars", "4 bars" (sync on); "sync": true|false sets the BPM/MS
+             switch explicitly.
            "global": {"mono": true, "legato": true, "poly": 8, "porta": "60 ms",
                       "porta_curve": 50, "always": true, "scaled": false, "bend_up": 2,
                       "bend_down": -12, "volume": "-3 dB", "transpose": -12, "tuning": 432,

@@ -821,9 +821,14 @@ def _delay_times(spec: dict[str, Any], params: dict[str, Any]) -> None:
     beat sync off; a division ("1/8", "1/8D", "1/4T") turns it on and sets the channel offset.
     """
     sides = {"L": None, "R": None}
+    sync = None
     for key in list(spec):
         name = _key(key)
-        if name in ("time", "timel", "left"):
+        if name in ("sync", "beatsync", "bpm"):
+            sync = _split(spec.pop(key))[0] != 0.0
+        elif name == "ms":
+            sync = _split(spec.pop(key))[0] == 0.0
+        elif name in ("time", "timel", "left"):
             sides["L"] = spec.pop(key)
             if name == "time":
                 sides.setdefault("R", None)
@@ -858,10 +863,15 @@ def _delay_times(spec: dict[str, Any], params: dict[str, Any]) -> None:
     if modes == {"sync", "ms"}:
         raise PatchError("delay: one channel in ms and the other synced is not possible "
                          "(Serum has one BPM/MS switch)")
-    if modes == {"ms"}:
-        params["kParamBeatSync"] = 0.0
-    elif modes == {"sync"}:
-        params.pop("kParamBeatSync", None)  # default: synced
+    if sync is not None and modes and modes != {"sync" if sync else "ms"}:
+        raise PatchError("delay: sync=%s does not fit the time %s (a division needs BPM, ms/s "
+                         "needs MS)" % (str(sync).lower(), "in ms" if sync else "as a division"))
+    if sync is None and modes:
+        sync = modes == {"sync"}
+    if sync is False:
+        params["kParamBeatSync"] = 0.0  # the BPM/MS switch: 0 = MS
+    elif sync:
+        params.pop("kParamBeatSync", None)  # default (absent) = BPM
 
 
 def _fx_section(state: State, racks: dict[str, Any]) -> list[str]:
@@ -1265,6 +1275,7 @@ def _fx_units(fx_type: str, params: dict[str, Any]) -> dict[str, str]:
         units["level"] = _db(2.0 * params["kParamLevelOut"], 40.0)
     if fx_type == "FXDelay":
         synced = params.get("kParamBeatSync", 1.0) != 0.0
+        units["sync"] = "BPM" if synced else "MS"
         for side in ("L", "R"):
             time = params.get("kParamTime" + side)
             if isinstance(time, (int, float)):

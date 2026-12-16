@@ -88,7 +88,7 @@ def test_factory_presets_round_trip():
 # --------------------------------------------------------------------------- units
 
 @pytest.mark.parametrize("kind, value, expected", [
-    ("cutoff", "425 Hz", 0.5), ("cutoff", "9.843 kHz", 0.9), ("cutoff", 0.3, 0.3),
+    ("cutoff", "425 Hz", 0.5), ("cutoff", "10.03 kHz", 0.9), ("cutoff", "3064 Hz", 0.75), ("cutoff", 0.3, 0.3),
     ("time", "500 ms", 0.5), ("time", "2 s", 2.0), ("sustain", "-12 dB", 0.5),
     ("amp", "-12 dB", 0.2512), ("mainvol", "-3 dB", 0.5012), ("wtpos", "100 %", 256.0),
     ("unit", "30 %", 0.3), ("hz", "1.2 kHz", 1200.0), ("bool", "on", 1.0),
@@ -453,6 +453,22 @@ def test_describe_shows_units_and_guessed_sources():
     assert out["mod"][0]["source"] == "source 21 (Note-on Random 1?)"
     assert out["mod"][1]["source"] == "source 45"
     delay1, delay2, dist = out["fx"]["main"]
-    assert delay1["units"] == {"timeL": "1/8 dotted", "timeR": "1/8 dotted"}
-    assert delay2["units"] == {"timeL": "250 ms", "timeR": "250 ms"}
+    assert delay1["units"] == {"sync": "BPM", "timeL": "1/8 dotted", "timeR": "1/8 dotted"}
+    assert delay2["units"] == {"sync": "MS", "timeL": "250 ms", "timeR": "250 ms"}
     assert dist["units"] == {"level": "3.0 dB"}
+
+
+def test_delay_sync_switch():
+    assert _delay({"sync": False})["kParamBeatSync"] == 0.0
+    assert "kParamBeatSync" not in _delay({"sync": True, "time": "1/4"})
+    assert _delay({"sync": "off", "time": 0.2})["kParamBeatSync"] == 0.0
+    assert _delay({"time": "1/4"}).get("kParamBeatSync") is None
+    for bad in ({"sync": True, "time": "300 ms"}, {"sync": False, "time": "1/8"}):
+        with pytest.raises(P.PatchError, match="does not fit"):
+            _delay(bad)
+
+
+def test_cutoff_law_matches_serum_display():
+    # Serum's Freq display read through Live (same for all types but "Add Bass")
+    for x, hz in ((0.1, 18), (0.3, 88), (0.5, 425), (0.7, 2064), (0.9, 10025)):
+        assert P.cutoff_to_hz(x) == pytest.approx(hz, rel=4e-3, abs=0.6)

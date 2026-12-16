@@ -351,9 +351,13 @@ LFO_SYNC_BANDS = [
     (0.7025, "1/32"), (0.775, "1/64"), (0.8475, "1/128"), (0.9175, "1/256"), (0.99, "fast"),
 ]
 
-#: filter cutoff: plain is normalized, f = 8.1758 * 2 ** (x * 136.6 / 12)  (calibrated)
+#: filter cutoff: plain is the normalized value, f = 8.1758 * 2 ** (x * 136.81 / 12), i.e.
+#: 8.18 Hz .. 22.1 kHz (Live shows 22050 at 1.0). Fitted to Serum's own parameter display at
+#: 11 points (0 .. 1) for every one of the 107 filter types: all share it except "Add Bass"
 CUTOFF_BASE_HZ = 8.1758
-CUTOFF_SPAN_SEMIS = 136.6
+CUTOFF_SPAN_SEMIS = 136.81
+#: "Add Bass": f = 40 * (771 / 40) ** x (same 11-point read-out)
+ADD_BASS_HZ = (40.0, 771.0)
 
 # --------------------------------------------------------------------------------------
 # value types

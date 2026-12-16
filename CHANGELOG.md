@@ -15,7 +15,9 @@ Remote Script share one version number.
   range). It now follows Serum's output scale (0 dB = 0.5, +12 dB = 1.0), also for Filter level.
 - `live_serum_patch`: synced Delay times — `"1/8"`, `"1/8D"`, `"1/4T"`, `"1 bar"`… — set the
   stepped time values and the dotted/triplet offsets; `time` sets both channels unless `timer` is
-  given.
+  given; `"sync": true|false` sets the BPM/MS switch (`kParamBeatSync`, absent = BPM).
+- Serum filter cutoff in Hz: the law is refitted to Serum's own display (136.81 semitones over
+  0..1, was 136.6 — about 1 % off at the top). "Add Bass" has its own 40–771 Hz scale (documented; its state name is unknown, so "Hz" is not converted for it).
 - `live_serum_describe`: units next to the plain values (osc level and env sustain in dB, env
   times and porta in ms, FX level in dB, delay time as a division or ms) and guessed names for
   mod sources 21, 22, 23 and 38.
