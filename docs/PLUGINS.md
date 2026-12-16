@@ -98,8 +98,18 @@ Parameter names (full lists: `live_plugin_param_map(plugin=..., filter=...)`):
   groups `osc`, `osc a|b|c`, `sub`, `noise`, `filter 1|2`, `env`, `lfo`, `macros`, `fx`,
   `unison`, `mod`, `arp`. Any words that start several names work as a group: `"filter 1"`
   gives every `Filter 1 …` parameter. Starting sound: Serum's Init patch, or a `.vstpreset` /
-  Live preset via `preset_file` (`live_plugin_preset_files` lists them). `.SerumPreset` files
-  cannot be embedded — load them in Serum's own browser.
+  Live preset via `preset_file` (`live_plugin_preset_files` lists them). A `.SerumPreset`
+  cannot be passed as `preset_file` directly; use it as `base` of `live_serum_patch`.
+- **Serum 2 full patches — `live_serum_patch`:** most of a Serum sound is not in its VST3
+  parameters (FX rack modules, mod-matrix routes, LFO shapes, wavetables, Global / Voice
+  Control). `live_serum_patch(patch={...})` writes Serum's own state (Init or a `.SerumPreset`
+  as `base`, plus `osc`, `filter`, `env`, `lfo`, `mod`, `fx` {main, bus1, bus2}, `global`,
+  `voice`, `macros`, `routing`, `raw`) into a `.vstpreset` and loads it through the expose rack.
+  The same description works as `"patch"` in a `live_chain_apply` Serum step.
+  `live_serum_describe` reads a preset into that format. States are written in the Serum 2.0.23
+  format (state version 9): Serum 2.0.x rejects the 2.1 format ("couldn't hand processor state
+  to controller"), while newer versions migrate the older one. Format and units:
+  [SERUM2_STATE.md](SERUM2_STATE.md).
 
 ## Maps taken from a manual Configure (RC-20, ShaperBox 3)
 

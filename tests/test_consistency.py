@@ -84,6 +84,8 @@ TOOL_NAMES = sorted(t.name for t in asyncio.run(_APP.list_tools()))
 #: Arguments for tools that need some (everything else is called with no arguments).
 SAMPLE_ARGS = {
     # DarkLive extras
+    "live_serum_patch": {"patch": {"osc": {"A": {"level": "-6 dB"}}}, "dry_run": True},
+    "live_serum_describe": {"source": "set in the test"},
     "live_chain_apply": {"recipe": [{"device": "Utility", "params": {"Gain": "-3 dB"}}],
                          "track": "Bass"},
     "live_take_rename": {"lane": 0, "name": "Take 2", "track": "Bass"},
@@ -295,6 +297,11 @@ def test_every_tool_runs_end_to_end(name, tcp_bridge, song, tmp_path):
         args = {"host": "127.0.0.1", "port": tcp_bridge.port}
     if name == "live_discover":
         args = {"seconds": 0.2, "port": 0}
+    if name.startswith("live_serum_"):
+        os.environ["DARKLIVE_SERUM_PATCH_DIR"] = str(tmp_path)
+        from darklive_mcp.serum2.patch import build_patch, write_patch
+        if name == "live_serum_describe":
+            args["source"] = write_patch(build_patch({}), "Init", tmp_path)["vstpreset"]
     result = call_tool(app, name, args)
     if isinstance(result, dict) and "error" in result and "type" in result:
         kind = result["type"]

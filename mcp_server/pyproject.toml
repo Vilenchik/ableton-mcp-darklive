@@ -30,7 +30,7 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio",
     "Topic :: Multimedia :: Sound/Audio :: MIDI",
 ]
-dependencies = ["mcp>=1.2"]
+dependencies = ["mcp>=1.2", "zstandard>=0.21"]
 
 [project.urls]
 Homepage = "https://github.com/Vilenchik/ableton-mcp-darklive"
@@ -49,4 +49,4 @@ where = ["."]
 include = ["darklive_mcp*"]
 
 [tool.setuptools.package-data]
-darklive_mcp = ["py.typed"]
+darklive_mcp = ["py.typed", "serum2/*.json"]

@@ -21,11 +21,12 @@ from typing import Any
 
 from . import bridge_call, drop_none, tool_error
 from ..client import BridgeClient
+from ..serum2.patch import PatchError, build_patch
 
 #: Keys a step may carry.
 _STEP_KEYS = {"device", "plugin", "query", "use", "category", "plugin_format", "expose",
               "params", "properties", "normalized", "sidechain", "sidechain_channel", "name", "active",
-              "note", "optional"}
+              "note", "optional", "patch"}
 #: Exactly one of these says where the device comes from.
 _SOURCES = ("device", "plugin", "query", "use")
 _LOAD_TIMEOUT = 75.0
@@ -105,6 +106,19 @@ def normalize_recipe(recipe: Any) -> tuple[dict[str, Any], list[str]]:
                                                        for p in expose):
                 problems.append("%s: expose must be a list of parameter names" % label)
                 continue
+        patch = step.get("patch")
+        if patch is not None:
+            if sources[0] != "plugin" or "serum" not in str(step.get("plugin", "")).lower():
+                problems.append("%s: patch only applies to a Serum 2 plugin step" % label)
+                continue
+            if not isinstance(patch, dict):
+                problems.append("%s: patch must be a Serum 2 patch description" % label)
+                continue
+            try:
+                build_patch(patch)  # validate now so dry_run reports typos
+            except PatchError as error:
+                problems.append("%s: patch: %s" % (label, error))
+                continue
         sidechain = step.get("sidechain")
         if sidechain is not None and (isinstance(sidechain, bool)
                                       or not isinstance(sidechain, (str, int))):
@@ -178,11 +192,18 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                 query=str(step["device"]), category=step.get("category"), track=track),
                 _LOAD_TIMEOUT)
             return (fallback if not _is_error(fallback) else result), "browser"
-        if source == "plugin" and step.get("expose"):
-            args = {"parameters": step["expose"], "track": track, "plugin": step["plugin"],
-                    "replace": False, "new_track": False,
+        if source == "plugin" and (step.get("expose") or step.get("patch")):
+            args = {"parameters": step.get("expose") or ["sound_design"], "track": track,
+                    "plugin": step["plugin"], "replace": False, "new_track": False,
                     **drop_none(plugin_format=step.get("plugin_format"), name=step.get("name"),
                                 editor_open=False)}
+            if step.get("patch"):
+                from .serum import build_files  # local: serum imports nothing from here
+                try:
+                    built = await asyncio.to_thread(build_files, step["patch"])
+                except PatchError as error:
+                    return tool_error("patch: %s" % error, cmd="chain.apply"), "patch"
+                args["preset_file"] = built["files"]["vstpreset"]
             deadline = _time.monotonic() + _EXPOSE_WAIT
             while True:
                 result = await acall("plugin_racks.expose", args, _EXPOSE_TIMEOUT)
@@ -244,7 +265,10 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
               "plugin": plug-in name ("ValhallaVintageVerb", "Pro-Q 4", "Serum 2") — with
                 "expose": [parameter names] it is loaded in a DarkLive rack that exposes
                 them (big VST3s: Serum 2, Pro-Q 4, Neutron 5, Ozone 12 and their modules,
-                Trash, Glitch2, RC-20 Retro Color v2, ShaperBox 3),
+                Trash, Glitch2, RC-20 Retro Color v2, ShaperBox 3); Serum 2 also takes
+                "patch": a full sound (FX rack, mod matrix, LFO shapes, wavetables,
+                Global/Voice Control, macros) in live_serum_patch's format, exposed with
+                "expose" or the "sound_design" set,
               "query": any browser item (preset, rack: "Dub Delay", "Kit-Core 909") with an
                 optional "category" ("audio_effect", "instrument", "drum_kit", "sound" ...),
               "use": a device already on the track (name or index) — only configure it;
@@ -305,6 +329,8 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                     "steps": [prune({"step": s["_number"], "source": s["_source"],
                                      "item": _step_label(s),
                                      "expose": len(s["expose"]) if s.get("expose") else None,
+                                     "patch": s["patch"].get("name", True)
+                                     if s.get("patch") else None,
                                      "properties": len(s.get("properties") or {}) or None,
                                      "params": len(s.get("params") or {}) or None,
                                      "sidechain": s.get("sidechain")}) for s in steps],
@@ -370,7 +396,7 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                     lines.append("step %d (%s): %s = %r: %s" % (
                         step["_number"], entry["item"], f["parameter"], f["value"], f["error"]))
             state = drop_none(name=step.get("name") if step["_source"] != "plugin"
-                              or not step.get("expose") else None,
+                              or not (step.get("expose") or step.get("patch")) else None,
                               active=step.get("active"))
             if state:
                 changed = await acall("devices.set_state", {"device": path, **state})

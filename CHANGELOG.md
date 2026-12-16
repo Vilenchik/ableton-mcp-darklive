@@ -8,6 +8,15 @@ Remote Script share one version number.
 
 ### Added
 
+- Serum 2 full patches: `live_serum_patch` writes a whole sound — oscillators and wavetables,
+  noise/sub, filters and their inputs, envelopes, LFO shapes and synced rates, the mod matrix
+  (64 slots: source, aux, amount, bipolar, curve), the FX rack (Main / Bus 1 / Bus 2, all 16
+  module types, Effect Chain presets), Global (mono, legato, poly, porta, quality), Voice Control
+  and macros — from human names and units, starting from Init or a `.SerumPreset`, and loads it
+  on a track through the expose rack (parameters stay controllable). Also writes a
+  `.SerumPreset` for Serum's browser. `live_chain_apply` Serum steps take the same `patch`.
+  `live_serum_describe` reads a preset. Codec in `darklive_mcp/serum2` (XferJson + zstd + CBOR,
+  byte-identical round trip); new dependency `zstandard`. Format: `docs/SERUM2_STATE.md`.
 - `live_status` returns `version_warning` when the MCP server and the Remote Script report
   different versions (one side was not updated after an upgrade).
 - Side-chain from one Drum Rack pad by name: `channel="pad:Bass Drum"` (Post FX),
