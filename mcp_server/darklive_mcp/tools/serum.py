@@ -96,13 +96,17 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
              range (Fine: 10 bipolar = ±10 ct).
            "fx": {"main": [{"type": "distortion", "mode": "downsample", "drive": 40,
                             "mix": 70},
-                           {"type": "delay", "time": "310 ms", "feedback": 40, "mix": 20},
+                           {"type": "delay", "time": "310 ms", "feedback": 40, "mix": 20,
+                            "level": "+3 dB"},
                            {"type": "reverb", "type_": "hall", "size": 70, "mix": 30}],
                   "bus1": [...], "bus2": [...]},
              types: distortion, flanger, phaser, chorus, delay, comp, reverb, eq, filter,
              hyper, bode, convolve ("ir": "Long/Digital Chamber"), utility, split;
              "preset": "Delay/Normal - 310ms, 9 Repeats" loads a Serum Effect Chain file;
-             "params": {"kParamX": v} raw; "bypass": true.
+             "params": {"kParamX": v} raw; "bypass": true. "level" in dB (0 dB = 0.5,
+             max +12 dB). Delay "time" sets both channels unless "timer" is given:
+             "310 ms" (sync off) or a division "1/8", "1/8D" (dotted), "1/4T" (triplet),
+             "1 bar", "2 bars", "4 bars" (sync on).
            "global": {"mono": true, "legato": true, "poly": 8, "porta": "60 ms",
                       "porta_curve": 50, "always": true, "scaled": false, "bend_up": 2,
                       "bend_down": -12, "volume": "-3 dB", "transpose": -12, "tuning": 432,
@@ -115,8 +119,9 @@ def register(mcp: Any, bridge: BridgeClient) -> None:
                              "bus1": 40, "bus2": 0}, "filter 1": {"bus1": 30}},
            "raw": {"Global0": {"kParamOversampling": 2.0}}}
         Values: numbers are Serum's plain units (cutoff 0..1, times in s, %, ct); strings
-        convert ("800 Hz", "20 ms", "-6 dB", "30 %"). Unknown names fail with the list of
-        accepted ones.
+        convert ("800 Hz", "20 ms", "-6 dB", "-inf dB", "30 %"). Unknown names fail with the
+        list of accepted ones; a value that is not a number where Serum needs one fails before
+        anything is written (Serum would load such a patch as Init).
 
         Args:
             patch: The patch description (above).

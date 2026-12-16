@@ -6,6 +6,20 @@ Remote Script share one version number.
 
 ## [Unreleased]
 
+### Fixed
+
+- `live_serum_patch`: `"-inf dB"` (env sustain, levels) was written as a string, and Serum
+  silently loaded the whole patch as Init. It is 0 now. Every kParam is checked before writing:
+  a string or NaN where Serum needs a number fails with its path instead of a silent Init.
+- `live_serum_patch`: FX `level` in dB used the raw number (`"+3 dB"` → 3.0, out of the 0..1
+  range). It now follows Serum's output scale (0 dB = 0.5, +12 dB = 1.0), also for Filter level.
+- `live_serum_patch`: synced Delay times — `"1/8"`, `"1/8D"`, `"1/4T"`, `"1 bar"`… — set the
+  stepped time values and the dotted/triplet offsets; `time` sets both channels unless `timer` is
+  given.
+- `live_serum_describe`: units next to the plain values (osc level and env sustain in dB, env
+  times and porta in ms, FX level in dB, delay time as a division or ms) and guessed names for
+  mod sources 21, 22, 23 and 38.
+
 ### Added
 
 - Serum 2 full patches: `live_serum_patch` writes a whole sound — oscillators and wavetables,

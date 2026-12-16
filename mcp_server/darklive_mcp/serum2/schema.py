@@ -11,6 +11,8 @@ sub-module (``WTOsc`` / ``NoiseOsc`` / ``SubOsc``) at ``index - 33``.
 
 from __future__ import annotations
 
+import math
+
 # --------------------------------------------------------------------------------------
 # modules
 # --------------------------------------------------------------------------------------
@@ -352,3 +354,62 @@ LFO_SYNC_BANDS = [
 #: filter cutoff: plain is normalized, f = 8.1758 * 2 ** (x * 136.6 / 12)  (calibrated)
 CUTOFF_BASE_HZ = 8.1758
 CUTOFF_SPAN_SEMIS = 136.6
+
+# --------------------------------------------------------------------------------------
+# value types
+# --------------------------------------------------------------------------------------
+
+#: the only kParams that hold strings (module key without its index -> kParam suffixes), read
+#: from all factory presets of 2.0.23; every other kParam is a number, and Serum drops the
+#: whole state when it meets a string there
+STRING_PARAMS: dict[str, frozenset[str]] = {
+    "ArpClip": frozenset({"PlaybackMode", "RangeWrapMode", "Shape", "StepAction",
+                          "TransposeShape"}),
+    "ClipPlayer": frozenset({"RecordMode"}),
+    "FXDistortion": frozenset({"Mode"}),
+    "FXFilter": frozenset({"Type"}),
+    "FXReverb": frozenset({"Type"}),
+    "Global": frozenset({"MidiOut", "VoicePriority"}),
+    "GranularOsc": frozenset({"DensityMode", "LengthMode", "UnisonTrigPattern", "WarpMenu",
+                              "WarpMenu2", "WindowShape", "YAxisAssignment"}),
+    "LFO": frozenset({"Mode", "Type"}),
+    "MidiClip": frozenset({"PlaybackMode", "SpanKeyboardMode"}),
+    "MultiSampleOsc": frozenset({"WarpMenu", "WarpMenu2"}),
+    "NoiseOsc": frozenset({"NoiseType"}),
+    "Oscillator": frozenset({"DetuneMode", "LoopMode", "PitchMode", "PitchRatioModMode",
+                             "SlicingEnabled", "Type", "UnisonStack"}),
+    "RoutingSlot": frozenset({"RoutingDest"}),
+    "SampleOsc": frozenset({"WarpMenu", "WarpMenu2"}),
+    "SpectralOsc": frozenset({"WarpMenu", "WarpMenu2"}),
+    "SubOsc": frozenset({"Shape"}),
+    "VoiceFilter": frozenset({"Type"}),
+    "WTOsc": frozenset({"PhaseMemory", "WarpMenu", "WarpMenu2"}),
+}
+
+# --------------------------------------------------------------------------------------
+# delay sync
+# --------------------------------------------------------------------------------------
+
+#: synced FXDelay kParamTimeL/R value per division, each read back in the Serum 2.0.23 window
+#: (the knob is stepped: 1/8 shows for 0.0325..0.06, 1/4 for 0.07..0.1); 1/8 and 1/4 are the
+#: values of the factory Effect Chains
+DELAY_SYNC_TIMES = {
+    "1/128": 0.002, "1/64": 0.005, "1/32": 0.0125, "1/16": 0.025, "1/8": 0.0387,
+    "1/4": 0.0832, "1/2": 0.135, "1/1": 0.25, "2/1": 0.35, "4/1": 0.75,
+}
+#: kParamOffsetL/R multipliers: Serum shows 1.5 as "Dot", 1.3333 as "Trip", 0.6667 as "Trip 1/2"
+DELAY_OFFSET_DOTTED = 1.5
+DELAY_OFFSET_TRIPLET = 2.0 / 3.0
+
+# --------------------------------------------------------------------------------------
+# FX output level
+# --------------------------------------------------------------------------------------
+
+#: kParamLevelOut of a filter or FX module: dB = 40 log10(2 x), so 0.5 = 0 dB, 0.25 = -12 dB,
+#: 1.0 = +12 dB (read from the Filter Level display: 0.1 = -28 dB, 0.3 = -8.9 dB, 0.8 = 8.1 dB)
+LEVEL_MAX_DB = 40.0 * math.log10(2.0)  # 12.04 dB at 1.0
+
+#: mod source codes not confirmed in the Serum window, labelled from what they modulate in the
+#: factory presets (21/22: per-note Fine and Wavetable position, 23: Pan, 38: Master Tuning)
+GUESSED_SOURCES = {21: "Note-on Random 1?", 22: "Note-on Random 2?", 23: "Alternate?",
+                   38: "Pitch Bend?"}

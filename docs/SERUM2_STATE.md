@@ -80,9 +80,15 @@ Type numbers: 0 Distortion, 1 Flanger, 2 Phaser, 3 Chorus, 4 Delay, 5 Comp, 6 Re
 | 16 | Velocity |
 | 17 | Note |
 | 18 | Aftertouch (seen in presets as an aux, not confirmed in the GUI) |
+| 21 | Note-on Random 1? (per-note Fine and WT Pos in 146 factory slots) |
+| 22 | Note-on Random 2? (Fine) |
+| 23 | Alternate? (Pan) |
 | 25–32 | Macro 1–8 |
+| 38 | Pitch Bend? (Master Tuning, Osc Pitch) |
 
-Env 2 = 3 and LFO 1 = 6 were confirmed in the Serum GUI.
+Env 2 = 3 and LFO 1 = 6 were confirmed in the Serum GUI. Codes with "?" are guesses from what they
+modulate in the factory presets; `live_serum_describe` shows them as `source 21 (Note-on Random 1?)`.
+Codes 19, 20, 24 and 33–59 are rare (≤ 50 slots each) and stay `source N`.
 
 **Destinations.** The VST3 ParameterId is `block*1000000 + instance*1000 + index`, and `index` is
 `destModuleParamID`.
@@ -113,7 +119,7 @@ gives ±10 ct). The other values are `kParamBipolar`, `kParamCurveIn/Out`, `kPar
 |---|---|
 | Filter cutoff (voice and FX Filter) | 0..1, f = 8.1758 · 2^(x · 136.6 / 12) Hz (0.5 → 425 Hz) |
 | Res / Drive / Var / Wet / FX mix | 0..100 % |
-| Filter Level | 0.5 = 0 dB |
+| Filter Level, FX `LevelOut` | dB = 40 · log10(2x): 0.5 = 0 dB, 0.25 = −12 dB, 1.0 = +12.04 dB (read from the Filter Level display; the FX slots show no units in Live) |
 | Env A / H / D / R | seconds |
 | Env Sustain | s with amplitude = s² (dB → 10^(dB/40)) |
 | Osc / Noise / Sub level | linear amplitude (−6 dB = 0.501) |
@@ -132,7 +138,9 @@ gives ±10 ct). The other values are `kParamBipolar`, `kParamCurveIn/Out`, `kPar
 | LFO smooth | 0..100 |
 | LFO phase | degrees |
 | LFO shape | `curveData` with `kParamDefaultMode` 0. `{}` = triangle (default). `kParamType` Lorenz / Rossler / RandomSH / Path. `kParamMode` Free / Envelope (default: retrig) |
-| Delay TimeL/R, sync off | seconds |
+| Delay TimeL/R, sync off (`kParamBeatSync` 0) | seconds |
+| Delay TimeL/R, synced (default) | stepped: 1/128 0.002, 1/64 0.005, 1/32 0.0125, 1/16 0.025, 1/8 0.0387, 1/4 0.0832, 1/2 0.135, bar 0.25, 2 bars 0.35, 4 bars 0.75 (each value read back in the Serum window; 1/8 shows for 0.0325–0.06, 1/4 for 0.07–0.1) |
+| Delay OffsetL/R | multiplier of the time: 1.5 shows as "Dot", 1.3333 "Trip", 0.6667 "Trip 1/2" (= a true triplet, 2/3 of the division) |
 | Delay Freq | Hz |
 | Reverb `PreDelay` | seconds |
 | Reverb `Delay` | ms |
@@ -145,6 +153,18 @@ gives ±10 ct). The other values are `kParamBipolar`, `kParamCurveIn/Out`, `kPar
 
 The names and ranges seen in the factory presets are in `serum2/params.json`. The enum values are in
 `serum2/schema.py`.
+
+**Value types.** A kParam is either always a number or always a string. Strings live only in the
+parameters of `STRING_PARAMS` (`serum2/schema.py`, read from all factory presets): enum-like ones
+such as `Type`, `Mode`, `WarpMenu`, `RoutingDest`. Serum 2.0.23 loads a state with one string (or
+NaN/inf) in a numeric kParam as Init, with no message. `build_patch` checks every kParam before it
+writes (`check_types`) and fails with the path of the bad value. "-inf dB" is 0 for a level,
+sustain or volume; any other text that is not a number is an error.
+
+**Delay times in a patch.** `"time"` sets both channels unless `"timer"` is given too. A time in
+ms or s turns sync off. A division (`"1/8"`, `"1/8D"` or `"1/8 dotted"`, `"1/4T"`, `"1 bar"`,
+`"2 bars"`, `"4 bars"`) turns sync on and sets the channel offset (dotted 1.5, triplet 2/3). One
+channel synced and the other in ms is refused, because Serum has one BPM/MS switch.
 
 ## Content files
 
@@ -159,7 +179,9 @@ DarkLive looks in `~/Documents/Xfer/Serum 2 Presets` (and the `%PUBLIC%` / `/Lib
 ## Limits
 
 - Verified on Serum 2.0.23 (Windows). Migration on 2.1.x is expected but not tested.
-- The exact sync-on delay time units, mod sources 19–24 / 33+, and the Delay / Reverb defaults
-  are not mapped yet. The `raw` section reaches any key.
+- Synced delay times are the values read in the Serum window, not a formula: an in-between raw
+  value is shown as the nearest division (`~1/8` in `live_serum_describe`). Mod sources 19, 20,
+  24 and 33+ are not decoded, and 21/22/23/38 are guesses. The FX output level law is the
+  Filter Level law (the FX knobs show no units through Live). The `raw` section reaches any key.
 - Granular, MultiSample, Sample and Spectral oscillators, the arpeggiator and the clip player are
   reachable only through `raw`.

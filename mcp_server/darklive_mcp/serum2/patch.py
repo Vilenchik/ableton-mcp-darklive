@@ -174,6 +174,7 @@ def audio_info(path: Path) -> dict[str, int]:
 # ======================================================================================
 
 _NUM = re.compile(r"^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*([a-z%#/.]*)\s*$", re.I)
+_INF = re.compile(r"^\s*([-+]?)(?:inf(?:inity)?|\u221e)\s*([a-z%]*)\s*$", re.I)
 _TRUE = {"on", "true", "yes", "1", "enabled"}
 _FALSE = {"off", "false", "no", "0", "disabled"}
 
@@ -188,6 +189,9 @@ def _split(value: Any) -> tuple[float, str]:
         return 1.0, ""
     if text.lower() in _FALSE:
         return 0.0, ""
+    match = _INF.match(text)
+    if match:
+        return (-math.inf if match.group(1) == "-" else math.inf), match.group(2).lower()
     match = _NUM.match(text.replace(",", "."))
     if not match:
         raise PatchError("cannot read %r as a number" % value)
@@ -207,7 +211,10 @@ def cutoff_to_hz(x: float) -> float:
 
 def convert(kind: str, value: Any, what: str = "") -> float:
     """Plain Serum value for ``value`` of a parameter of ``kind`` (see ``_KINDS``)."""
-    number, unit = _split(value)
+    try:
+        number, unit = _split(value)
+    except PatchError as error:
+        raise PatchError("%s: %s" % (what, error) if what else str(error)) from None
     try:
         if kind == "cutoff":
             if unit in ("hz", "khz"):
@@ -231,6 +238,13 @@ def convert(kind: str, value: Any, what: str = "") -> float:
             if unit == "db":
                 return 10 ** (number / 10.0)
             return number / 100.0 if unit == "%" else number
+        if kind == "level":  # filter / FX output: dB = 40 log10(2 x), 0.5 = 0 dB
+            if unit == "db":
+                if number > S.LEVEL_MAX_DB + 1e-9:
+                    raise PatchError("%s: %r is above the +%.2f dB maximum"
+                                     % (what, value, S.LEVEL_MAX_DB))
+                return 10 ** (number / 40.0) / 2.0
+            return number / 100.0 if unit == "%" else number
         if kind == "unit":  # 0..1
             return number / 100.0 if unit == "%" else number
         if kind == "wtpos":  # 1..256
@@ -241,6 +255,9 @@ def convert(kind: str, value: Any, what: str = "") -> float:
             return 1.0 if number else 0.0
     except OverflowError:
         raise PatchError("%s: value %r out of range" % (what, value)) from None
+    if math.isinf(number):
+        raise PatchError("%s: %r is not a value (-inf only means silence for a level in dB)"
+                         % (what, value))
     return number
 
 
@@ -250,7 +267,7 @@ _KINDS = {
     ("WTOsc", "Warp"): "unit", ("WTOsc", "Warp2"): "unit", ("WTOsc", "WarpVar"): "unit",
     ("WTOsc", "WarpVar2"): "unit", ("Osc", "Detune"): "unit",
     ("VoiceFilter", "Freq"): "cutoff", ("VoiceFilter", "Enable"): "bool",
-    ("VoiceFilter", "LevelOut"): "unit",
+    ("VoiceFilter", "LevelOut"): "level",
     ("Env", "Attack"): "time", ("Env", "Hold"): "time", ("Env", "Decay"): "time",
     ("Env", "Release"): "time", ("Env", "Sustain"): "sustain",
     ("LFO", "Rise"): "time", ("LFO", "Delay"): "time",
@@ -258,7 +275,7 @@ _KINDS = {
     ("Global", "MonoToggle"): "bool", ("Global", "Legato"): "bool",
     ("Global", "PortaAlways"): "bool", ("Global", "PortaScaled"): "bool",
     ("FXDelay", "TimeL"): "time", ("FXDelay", "TimeR"): "time", ("FXDelay", "Freq"): "hz",
-    ("FXDistortion", "LevelOut"): "unit", ("FXReverb", "PreDelay"): "time",
+    ("FXReverb", "PreDelay"): "time",
     ("FXReverb", "Delay"): "ms", ("FXEQ", "Freq1"): "hz", ("FXEQ", "Freq2"): "hz",
     ("FXChorus", "Filt"): "hz", ("FXPhaser", "Freq"): "hz", ("FXUtils", "HPF"): "hz",
     ("FXUtils", "LPF"): "hz", ("FXUtils", "LFXover"): "hz", ("FXComp", "Attack"): "ms",
@@ -270,7 +287,48 @@ for _m in ("OscNoise", "OscSub"):
     _KINDS[(_m, "Volume")] = "amp"
     _KINDS[(_m, "Enable")] = "bool"
 for _fx in S.FX_TYPES:
-    _KINDS.setdefault((_fx, "LevelOut"), "unit")
+    _KINDS.setdefault((_fx, "LevelOut"), "level")
+
+
+def _string_param(module: str, param: str) -> bool:
+    """True when Serum stores ``kParam<param>`` of ``module`` as a string."""
+    key = {"Osc": "Oscillator"}.get(module, module)
+    return param in S.STRING_PARAMS.get(key, ())
+
+
+def check_types(body: dict[str, Any]) -> None:
+    """Refuse a state Serum would drop: a string (or a non-finite number) in a numeric kParam.
+
+    Serum 2.0.23 loads a state with one wrong-typed value as Init, without any message.
+    """
+    bad: list[str] = []
+
+    def walk(node: Any, parent: str, path: str) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "plainParams" and isinstance(value, dict):
+                    module = re.sub(r"\d+$", "", parent)
+                    for name, item in value.items():
+                        where = "%s.%s" % (path, name)
+                        if isinstance(item, str):
+                            if not name.startswith("kParam") or \
+                                    name[6:] not in S.STRING_PARAMS.get(module, ()):
+                                bad.append("%s = %r (needs a number)" % (where, item))
+                        elif isinstance(item, bool) or not isinstance(item, (int, float)):
+                            bad.append("%s = %r (needs a number)" % (where, item))
+                        elif not math.isfinite(item):
+                            bad.append("%s = %r (not finite)" % (where, item))
+                else:
+                    walk(value, key, "%s.%s" % (path, key) if path else key)
+        elif isinstance(node, list):
+            for index, value in enumerate(node):
+                walk(value, parent, "%s[%d]" % (path, index))
+
+    walk(body, "", "")
+    if bad:
+        raise PatchError("Serum would ignore the whole patch: %s%s"
+                         % ("; ".join(bad[:6]), " (+%d more)" % (len(bad) - 6)
+                            if len(bad) > 6 else ""))
 
 
 def _enum_values(module: str, param: str) -> list[str]:
@@ -306,10 +364,13 @@ def _value(module: str, param: str, value: Any, warnings: list[str]) -> Any:
     """Plain value for ``kParam<param>`` of ``module`` (enum strings stay strings)."""
     if isinstance(value, str) and value.strip() and _enum_values(module, param):
         return _enum(module, param, value, warnings)
-    if isinstance(value, str) and not _NUM.match(value.replace(",", ".")) and \
-            value.strip().lower() not in _TRUE | _FALSE:
-        return value  # an enum value we have no list for
-    return float(convert(_KINDS.get((module, param), "plain"), value, "%s %s" % (module, param)))
+    if isinstance(value, str) and value.strip() and _string_param(module, param):
+        return value.strip()  # a string parameter whose values we have no list for
+    what = "%s %s" % (module, param)
+    result = float(convert(_KINDS.get((module, param), "plain"), value, what))
+    if not math.isfinite(result):
+        raise PatchError("%s: %r is not a finite number" % (what, value))
+    return result
 
 
 # ======================================================================================
@@ -706,12 +767,7 @@ def _fx_entry(spec: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
     raw = spec.pop("params", None)
     bypass = spec.pop("bypass", None)
     if fx_type == "FXDelay":
-        times = [k for k in spec if _key(k) in ("time", "timel", "timer", "left", "right")]
-        if any(isinstance(spec[k], str) and re.search(r"m?s\s*$", spec[k].strip(), re.I)
-               for k in times):
-            params["kParamBeatSync"] = 0.0  # absolute times need sync off
-            if not any(_key(k) in ("timer", "right") for k in times):
-                spec.setdefault("timer", spec[times[0]])
+        _delay_times(spec, params)
     _set_many(fx_type, params, spec, aliases, warnings)
     if isinstance(raw, dict):
         params.update(raw)
@@ -726,6 +782,86 @@ def _fx_entry(spec: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
         entry["kUIParamMixOrGain"] = 0.0
     entry["type"] = S.FX_TYPES[fx_type]
     return entry
+
+
+_SYNC = re.compile(r"^\s*(\d+)\s*/\s*(\d+)\s*(d|dot|dotted|\.|t|trip|triplet)?\s*$", re.I)
+_BARS = re.compile(r"^\s*(\d+)\s*bars?\s*(d|dot|dotted|\.|t|trip|triplet)?\s*$", re.I)
+
+
+def delay_sync(value: Any) -> tuple[float, float] | None:
+    """(kParamTime, kParamOffset) for a synced delay time such as "1/8D" or "1/4T", or None.
+
+    Divisions: 1/128 ... 1/1 (or "1 bar"), "2 bars" (2/1), "4 bars" (4/1); a suffix D (or ".")
+    makes it dotted (offset 1.5), T a triplet (offset 2/3).
+    """
+    if not isinstance(value, str):
+        return None
+    match = _SYNC.match(value) or _BARS.match(value)
+    if not match:
+        return None
+    if match.re is _BARS:
+        division, suffix = "%d/1" % int(match.group(1)), match.group(2)
+    else:
+        num, den = int(match.group(1)), int(match.group(2))
+        division, suffix = ("%d/%d" % (num // den, 1) if den == 1 or num % den == 0
+                            else "%d/%d" % (num, den)), match.group(3)
+    if division not in S.DELAY_SYNC_TIMES:
+        raise PatchError("delay time %r: synced times are %s (add D for dotted, T for triplet)"
+                         % (value, ", ".join(S.DELAY_SYNC_TIMES)))
+    suffix = (suffix or "").lower()
+    offset = S.DELAY_OFFSET_DOTTED if suffix in ("d", "dot", "dotted", ".") else \
+        S.DELAY_OFFSET_TRIPLET if suffix.startswith("t") else 1.0
+    return S.DELAY_SYNC_TIMES[division], offset
+
+
+def _delay_times(spec: dict[str, Any], params: dict[str, Any]) -> None:
+    """Turn "time"/"timel"/"timer" of a delay into TimeL/R (+ OffsetL/R, BeatSync) in place.
+
+    "time" sets both channels unless "timer" (or "right") is given too. A time in ms or s turns
+    beat sync off; a division ("1/8", "1/8D", "1/4T") turns it on and sets the channel offset.
+    """
+    sides = {"L": None, "R": None}
+    for key in list(spec):
+        name = _key(key)
+        if name in ("time", "timel", "left"):
+            sides["L"] = spec.pop(key)
+            if name == "time":
+                sides.setdefault("R", None)
+                sides["both"] = True
+        elif name in ("timer", "right"):
+            sides["R"] = spec.pop(key)
+    if sides.pop("both", False) and sides["R"] is None:
+        sides["R"] = sides["L"]
+    modes = set()
+    for side in ("L", "R"):
+        value = sides[side]
+        if value is None:
+            continue
+        synced = delay_sync(value)
+        if synced is not None:
+            params["kParamTime" + side], offset = synced
+            if offset == 1.0:
+                params.pop("kParamOffset" + side, None)
+            else:
+                params["kParamOffset" + side] = offset
+            modes.add("sync")
+        else:
+            number, unit = _split(value)
+            if unit not in ("", "ms", "s", "sec"):
+                raise PatchError("delay time %r: give ms/s (\"310 ms\") or a division "
+                                 "(\"1/8\", \"1/8D\", \"1/4T\")" % value)
+            if not unit:
+                params["kParamTime" + side] = float(number)  # raw value, sync mode untouched
+                continue
+            params["kParamTime" + side] = _value("FXDelay", "TimeL", value, [])
+            modes.add("ms")
+    if modes == {"sync", "ms"}:
+        raise PatchError("delay: one channel in ms and the other synced is not possible "
+                         "(Serum has one BPM/MS switch)")
+    if modes == {"ms"}:
+        params["kParamBeatSync"] = 0.0
+    elif modes == {"sync"}:
+        params.pop("kParamBeatSync", None)  # default: synced
 
 
 def _fx_section(state: State, racks: dict[str, Any]) -> list[str]:
@@ -1001,6 +1137,10 @@ def _raw_section(state: State, raw: dict[str, Any]) -> list[str]:
         else:
             for name, value in values.items():
                 if name.startswith("kParam"):
+                    if isinstance(value, bool):
+                        value = 1.0 if value else 0.0
+                    elif isinstance(value, int):
+                        value = float(value)
                     _pp(module)[name] = value
                 else:
                     module[name] = value
@@ -1077,6 +1217,7 @@ def build_patch(spec: dict[str, Any] | None) -> Patch:
         if value is not None:
             state.controller[key] = str(value)
             state.controller_header[key] = str(value)
+    check_types(state.processor)
     processor = codec.encode(state.processor_header, _finalize(state.processor))
     controller = codec.encode(state.controller_header, _finalize(state.controller))
     return Patch(processor, controller, state, applied)
@@ -1087,7 +1228,49 @@ def build_patch(spec: dict[str, Any] | None) -> Patch:
 # ======================================================================================
 
 def _label_source(code: int) -> str:
-    return S.SOURCE_LABEL.get(code, "source %d" % code)
+    if code in S.SOURCE_LABEL:
+        return S.SOURCE_LABEL[code]
+    if code in S.GUESSED_SOURCES:
+        return "source %d (%s)" % (code, S.GUESSED_SOURCES[code])
+    return "source %d" % code
+
+
+def _db(amplitude: float, power: float = 20.0) -> str:
+    if amplitude <= 0:
+        return "-inf dB"
+    return "%.1f dB" % (power * math.log10(amplitude))
+
+
+def _ms(seconds: float) -> str:
+    return "%.0f ms" % (seconds * 1000.0) if seconds < 1 else "%.2f s" % seconds
+
+
+def _sync_label(time: float, offset: float | None) -> str:
+    name = min(S.DELAY_SYNC_TIMES, key=lambda k: abs(math.log(S.DELAY_SYNC_TIMES[k] /
+                                                              max(time, 1e-6))))
+    name = {"1/1": "1 bar", "2/1": "2 bars", "4/1": "4 bars"}.get(name, name)
+    if offset is not None and abs(offset - S.DELAY_OFFSET_DOTTED) < 0.01:
+        return name + " dotted"
+    if offset is not None and abs(offset - S.DELAY_OFFSET_TRIPLET) < 0.01:
+        return name + " triplet"
+    if offset not in (None, 1.0):
+        return "%s x%.3g" % (name, offset)
+    return "~" + name if not any(abs(time - v) < 1e-4 for v in S.DELAY_SYNC_TIMES.values()) \
+        else name
+
+
+def _fx_units(fx_type: str, params: dict[str, Any]) -> dict[str, str]:
+    units = {}
+    if isinstance(params.get("kParamLevelOut"), (int, float)):
+        units["level"] = _db(2.0 * params["kParamLevelOut"], 40.0)
+    if fx_type == "FXDelay":
+        synced = params.get("kParamBeatSync", 1.0) != 0.0
+        for side in ("L", "R"):
+            time = params.get("kParamTime" + side)
+            if isinstance(time, (int, float)):
+                units["time" + side] = _sync_label(time, params.get("kParamOffset" + side)) \
+                    if synced else _ms(time)
+    return units
 
 
 def describe_state(body: dict[str, Any]) -> dict[str, Any]:
@@ -1106,23 +1289,30 @@ def describe_state(body: dict[str, Any]) -> dict[str, Any]:
             entry["wavetable"] = wt.get("relativePathToWT")
             if isinstance(wt.get("plainParams"), dict):
                 entry.update({k[6:]: v for k, v in wt["plainParams"].items()})
+        if isinstance(entry.get("Volume"), (int, float)):
+            entry["Volume_db"] = _db(entry["Volume"])
         out.setdefault("osc", {})[S.OSC_LABEL[slot]] = entry
     for index in range(2):
         params = (body.get("VoiceFilter%d" % index) or {}).get("plainParams")
         if isinstance(params, dict) and params.get("kParamEnable"):
             entry = {k[6:]: v for k, v in params.items() if k != "kParamEnable"}
-            if "Freq" in entry:
+            if isinstance(entry.get("Freq"), (int, float)):
                 entry["Freq_hz"] = round(cutoff_to_hz(entry["Freq"]), 1)
+            if isinstance(entry.get("LevelOut"), (int, float)):
+                entry["LevelOut_db"] = _db(2.0 * entry["LevelOut"], 40.0)
             out.setdefault("filter", {})[str(index + 1)] = entry
     for rack in range(3):
         fx = (body.get("FXRack%d" % rack) or {}).get("FX") or []
         if fx:
-            out.setdefault("fx", {})[S.FX_RACK_LABEL[rack]] = [
-                {"type": next(iter(e))[2:],
-                 **{k[6:]: v for k, v in ((e[next(iter(e))] or {}).get("plainParams")
-                                          if isinstance((e[next(iter(e))] or {}).get(
-                                              "plainParams"), dict) else {}).items()}}
-                for e in fx]
+            entries = []
+            for e in fx:
+                fx_type = next(iter(e))
+                params = (e[fx_type] or {}).get("plainParams")
+                params = params if isinstance(params, dict) else {}
+                entries.append({"type": fx_type[2:], **{k[6:]: v for k, v in params.items()},
+                                **({"units": _fx_units(fx_type, params)}
+                                   if _fx_units(fx_type, params) else {})})
+            out.setdefault("fx", {})[S.FX_RACK_LABEL[rack]] = entries
     mods = []
     for slot in range(64):
         module = body.get("ModSlot%d" % slot) or {}
@@ -1140,10 +1330,27 @@ def describe_state(body: dict[str, Any]) -> dict[str, Any]:
                      **({"bipolar": True} if params.get("kParamBipolar") else {})})
     if mods:
         out["mod"] = mods
+    for index in range(4):
+        params = (body.get("Env%d" % index) or {}).get("plainParams")
+        if isinstance(params, dict) and params:
+            entry = {k[6:]: v for k, v in params.items()}
+            units = {name.lower(): _ms(entry[name]) for name in ("Attack", "Hold", "Decay",
+                                                                 "Release")
+                     if isinstance(entry.get(name), (int, float))}
+            if isinstance(entry.get("Sustain"), (int, float)):
+                units["sustain"] = _db(entry["Sustain"], 40.0)
+            if units:
+                entry["units"] = units
+            out.setdefault("env", {})[str(index + 1)] = entry
     for key, label in (("Global0", "global"), ("VoicePanel0", "voice")):
         params = (body.get(key) or {}).get("plainParams")
         if isinstance(params, dict) and params:
             out[label] = {k[6:]: v for k, v in params.items()}
+    glob = out.get("global") or {}
+    if isinstance(glob.get("PortamentoTime"), (int, float)):
+        glob["PortamentoTime_ms"] = _ms(glob["PortamentoTime"])
+    if isinstance(glob.get("MasterVolume"), (int, float)):
+        glob["MasterVolume_db"] = _db(glob["MasterVolume"], 10.0)
     macros = {}
     for index in range(8):
         module = body.get("Macro%d" % index) or {}

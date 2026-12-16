@@ -315,3 +315,144 @@ def test_chain_step_with_patch_is_validated():
     assert "unknown oscillator" in problems[0]
     _plan, problems = normalize_recipe([{"device": "Utility", "patch": {}}])
     assert "Serum 2 plugin step" in problems[0]
+
+
+# --------------------------------------------------------------------------- value types
+
+@pytest.mark.parametrize("kind, value, expected", [
+    ("sustain", "-inf dB", 0.0), ("sustain", "-∞ dB", 0.0), ("amp", "-inf dB", 0.0),
+    ("level", "0 dB", 0.5), ("level", "+3 dB", 0.5943), ("level", "-12 dB", 0.25),
+    ("level", "+12 dB", 0.9976), ("level", "+12.04 dB", 1.0), ("level", "-inf dB", 0.0), ("level", "50 %", 0.5),
+])
+def test_level_and_silence_conversions(kind, value, expected):
+    assert P.convert(kind, value) == pytest.approx(expected, abs=2e-3)
+
+
+def _plain_values(body):
+    for key, value in body.items():
+        if key == "plainParams" and isinstance(value, dict):
+            yield from value.items()
+        elif isinstance(value, dict):
+            yield from _plain_values(value)
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    yield from _plain_values(item)
+
+
+def test_silent_sustain_and_fx_level_db_are_numbers():
+    built = P.build_patch({
+        "env": {"1": {"sustain": "-inf dB"}},
+        "osc": {"A": {"level": "-inf dB"}},
+        "fx": {"main": [{"type": "distortion", "level": "+3 dB"},
+                        {"type": "reverb", "level": "-6 dB"}]}})
+    _header, body = codec.decode(built.processor)
+    assert body["Env0"]["plainParams"]["kParamSustain"] == 0.0
+    assert body["Oscillator0"]["plainParams"]["kParamVolume"] == 0.0
+    fx = body["FXRack0"]["FX"]
+    assert fx[0]["FXDistortion"]["plainParams"]["kParamLevelOut"] == pytest.approx(0.5943, 1e-3)
+    assert fx[1]["FXReverb"]["plainParams"]["kParamLevelOut"] == pytest.approx(0.354, 1e-3)
+    for name, value in _plain_values(body):
+        assert not isinstance(value, str) or name in ("kParamType", "kParamMode",
+                                                      "kParamRoutingDest"), name
+
+
+@pytest.mark.parametrize("spec, message", [
+    ({"env": {"1": {"sustain": "loud"}}}, "Env Sustain: cannot read 'loud'"),
+    ({"filter": {"1": {"cutoff": "-inf"}}}, "not a finite number"),
+    ({"osc": {"A": {"fine": "+inf"}}}, "not a value|not a finite"),
+    ({"fx": {"main": [{"type": "dist", "level": "+15 dB"}]}}, "maximum"),
+    ({"fx": {"main": [{"type": "delay", "feedback": "lots"}]}}, "cannot read 'lots'"),
+    ({"raw": {"Global0": {"kParamMasterVolume": "-6 dB"}}}, "Serum would ignore"),
+    ({"raw": {"Env0": {"kParamAttack": None}}}, "needs a number"),
+    ({"fx": {"main": [{"type": "delay", "time": "1/8", "timer": "200 ms"}]}}, "one BPM/MS"),
+    ({"fx": {"main": [{"type": "delay", "time": "1/3"}]}}, "synced times are"),
+    ({"fx": {"main": [{"type": "delay", "time": "3 Hz"}]}}, "give ms/s"),
+])
+def test_values_serum_would_drop_fail_before_writing(spec, message):
+    with pytest.raises(P.PatchError, match=message):
+        P.build_patch(spec)
+
+
+def test_check_types_allows_known_strings_only():
+    P.check_types({"LFO0": {"plainParams": {"kParamMode": "Envelope"}},
+                   "FXRack0": {"FX": [{"FXDistortion": {"plainParams": {"kParamMode": "kTube"}}}]}})
+    with pytest.raises(P.PatchError, match=r"FXDelay\.kParamMode"):
+        P.check_types({"FXRack0": {"FX": [{"FXDelay": {"plainParams": {"kParamMode": "x"}}}]}})
+    with pytest.raises(P.PatchError, match="not finite"):
+        P.check_types({"Env0": {"plainParams": {"kParamDecay": float("nan")}}})
+
+
+def test_raw_numbers_and_bools_become_floats():
+    built = P.build_patch({"raw": {"Global0": {"kParamMonoToggle": True,
+                                               "kParamPolyCount": 4}}})
+    _header, body = codec.decode(built.processor)
+    params = body["Global0"]["plainParams"]
+    assert params["kParamMonoToggle"] == 1.0 and isinstance(params["kParamPolyCount"], float)
+
+
+@pytest.mark.skipif(_preset_folder() is None, reason="Serum 2 presets not installed")
+def test_factory_presets_pass_the_type_check():
+    for path in sorted(_preset_folder().rglob("*.SerumPreset"))[::25]:
+        _header, body = codec.decode(path.read_bytes())
+        P.check_types(body)
+
+
+# --------------------------------------------------------------------------- delay sync
+
+@pytest.mark.parametrize("value, expected", [
+    ("1/4", (0.0832, 1.0)), ("1/8", (0.0387, 1.0)), ("1/8D", (0.0387, 1.5)),
+    ("1/8 dotted", (0.0387, 1.5)), ("1/16.", (0.025, 1.5)), ("1/4T", (0.0832, 2 / 3)),
+    ("1/8 trip", (0.0387, 2 / 3)), ("1 bar", (0.25, 1.0)), ("4/4", (0.25, 1.0)),
+    ("2 bars", (0.35, 1.0)), ("4/1", (0.75, 1.0)), ("310 ms", None), (0.31, None),
+])
+def test_delay_sync_divisions(value, expected):
+    result = P.delay_sync(value)
+    assert result == (pytest.approx(expected) if expected else None)
+
+
+def _delay(spec):
+    _header, body = codec.decode(P.build_patch({"fx": {"main": [
+        {"type": "delay", **spec}]}}).processor)
+    return body["FXRack0"]["FX"][0]["FXDelay"]["plainParams"]
+
+
+def test_delay_time_sets_both_channels_and_sync():
+    params = _delay({"time": "1/8D"})
+    assert params["kParamTimeL"] == params["kParamTimeR"] == 0.0387
+    assert params["kParamOffsetL"] == params["kParamOffsetR"] == 1.5
+    assert "kParamBeatSync" not in params  # default: synced
+    params = _delay({"time": "1/4T", "timer": "1/4"})
+    assert params["kParamOffsetL"] == pytest.approx(2 / 3) and "kParamOffsetR" not in params
+    params = _delay({"time": "310 ms"})
+    assert params["kParamTimeL"] == params["kParamTimeR"] == pytest.approx(0.31)
+    assert params["kParamBeatSync"] == 0.0
+    params = _delay({"timel": "300 ms", "timer": "450 ms"})
+    assert (params["kParamTimeL"], params["kParamTimeR"]) == pytest.approx((0.3, 0.45))
+    params = _delay({"time": 0.05})  # a raw value leaves the sync switch alone
+    assert params["kParamTimeL"] == 0.05 and "kParamBeatSync" not in params
+
+
+# --------------------------------------------------------------------------- describe
+
+def test_describe_shows_units_and_guessed_sources():
+    built = P.build_patch({
+        "osc": {"A": {"level": "-6 dB"}},
+        "env": {"2": {"attack": "5 ms", "sustain": "-inf dB", "release": "1.5 s"}},
+        "global": {"porta": "60 ms"},
+        "mod": [{"source": 21, "dest": "A Fine", "amount": 5},
+                {"source": 45, "dest": "A Pan", "amount": 5}],
+        "fx": {"main": [{"type": "delay", "time": "1/8D"}, {"type": "delay", "time": "250 ms"},
+                        {"type": "distortion", "level": "+3 dB"}]}})
+    _header, body = codec.decode(built.processor)
+    out = P.describe_state(body)
+    assert out["osc"]["A"]["Volume_db"] == "-6.0 dB"
+    assert out["env"]["2"]["units"] == {"attack": "5 ms", "release": "1.50 s",
+                                        "sustain": "-inf dB"}
+    assert out["global"]["PortamentoTime_ms"] == "60 ms"
+    assert out["mod"][0]["source"] == "source 21 (Note-on Random 1?)"
+    assert out["mod"][1]["source"] == "source 45"
+    delay1, delay2, dist = out["fx"]["main"]
+    assert delay1["units"] == {"timeL": "1/8 dotted", "timeR": "1/8 dotted"}
+    assert delay2["units"] == {"timeL": "250 ms", "timeR": "250 ms"}
+    assert dist["units"] == {"level": "3.0 dB"}
