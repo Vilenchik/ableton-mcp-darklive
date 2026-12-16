@@ -155,6 +155,25 @@ then they are set like any other (`"Filter 1 Freq": "800 Hz"`).
 
 Other VST3 plug-ins: map them once with `live_plugin_param_map`. Details: [docs/PLUGINS.md](docs/PLUGINS.md).
 
+### Serum 2: whole patches
+
+Exposed parameters reach only Serum's knobs. `live_serum_patch` writes the whole sound instead:
+oscillators and wavetables, filters, envelopes, LFOs, the mod matrix, the FX rack,
+Global/Voice Control and named macros. It then loads the patch on a track and saves it as a
+`.SerumPreset`. `live_serum_describe` reads any Serum 2 preset, the factory ones included.
+In `live_chain_apply` a Serum patch is one `patch` step.
+
+```json
+{"name": "Dark Lead", "osc": {"A": {"wavetable": "Basic Shapes", "unison": 4, "detune": 0.15}},
+ "filter": {"1": {"type": "MG Low 24", "cutoff": "800 Hz", "res": 30}},
+ "mod": [{"source": "Env 2", "dest": "Filter 1 Cutoff", "amount": 40},
+         {"source": "LFO 1", "dest": "Delay Feedback", "amount": 20}],
+ "fx": {"main": [{"type": "delay", "time": "1/8D", "mix": 20},
+                 {"type": "reverb", "size": 70, "mix": 30}]}}
+```
+
+State format: [docs/SERUM2_STATE.md](docs/SERUM2_STATE.md).
+
 ## Limitations
 
 Live's API does not allow some things, so DarkLive cannot do them either:
